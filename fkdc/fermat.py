@@ -22,10 +22,12 @@ def _validar_prediccion(estimador, X):
     """Valida X contra un estimador ajustado, con los mensajes de scikit-learn."""
     check_is_fitted(estimador)
     X = check_array(X)
-    if X.shape[1] != estimador.n_features_in_:
+    # Los estimadores guardados antes de `n_features_in_` no lo tienen: no se compara
+    esperadas = getattr(estimador, "n_features_in_", None)
+    if esperadas is not None and X.shape[1] != esperadas:
         raise ValueError(
             f"X has {X.shape[1]} features, but {type(estimador).__name__} "
-            f"is expecting {estimador.n_features_in_} features as input"
+            f"is expecting {esperadas} features as input"
         )
     return X
 
