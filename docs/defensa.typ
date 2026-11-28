@@ -14,6 +14,8 @@
 #set strong(delta: 100)
 #set par(justify: false)
 
+// Las figuras de `img/defensa/entrega/` son las de la tesis entregada (25 semillas), tal como se
+// presentaron: `make viz` no las regenera.
 #let bu(x) = $bold(upright(#x))$
 #let fkdc = `fKDC`
 #let kdc = `KDC`
@@ -473,7 +475,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 #grid(columns: 4, column-gutter: 0.4em, row-gutter: 0.3em,
   ..("kn", "fkn", "kdc", "fkdc", "gnb", "lr", "svc", "gbt").map(c => stack(spacing: 0.2em,
-    image("img/espirales_lo-" + c + "-decision_boundary.svg"),
+    image("img/defensa/entrega/espirales_lo-" + c + "-decision_boundary.svg"),
     align(center, text(size: 18pt, weight: "bold", raw(("kn": "kNN", "fkn": "fkNN", "kdc": "KDC", "fkdc": "fKDC", "gnb": "GNB", "lr": "LR", "svc": "SVC", "gbt": "GBT").at(c)))),
   )),
 )
@@ -493,7 +495,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 ]
 
 
-#let ablacion(par, c) = image("img/" + c + "_lo-" + par + "-r2-scatter.svg", height: 36%)
+#let ablacion(par, c) = image("img/defensa/entrega/" + c + "_lo-" + par + "-r2-scatter.svg", height: 36%)
 #grid(columns: (auto, 1fr, 1fr, 1fr), column-gutter: 0.4em, row-gutter: 0.2em, align: center + horizon,
   [], raw("lunas_lo"), raw("circulos_lo"), raw("espirales_lo"),
   [#kdc \ vs. \ #fkdc], ..("lunas", "circulos", "espirales").map(c => ablacion("kdc-fkdc", c)),
@@ -545,7 +547,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 #grid(columns: (50%, 50%), column-gutter: 1em,
-  align(center + horizon, image("img/lunas_lo-[f]kdc-delta_r2-vs-delta_h.svg", height: 62%)),
+  align(center + horizon, image("img/defensa/entrega/lunas_lo-[f]kdc-delta_r2-vs-delta_h.svg", height: 62%)),
   align(horizon)[
     #fkdc elige $alpha = 1$ en _todas_ las semillas de `lunas_lo` (y en 24 de 25 en `espirales_lo`).
 
@@ -593,7 +595,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 #grid(columns: (1fr, 1fr), column-gutter: 1em,
-  align(center + horizon, image("img/helices_0-kdc-fkdc-r2-scatter.svg", height: 60%)),
+  align(center + horizon, image("img/defensa/entrega/helices_0-kdc-fkdc-r2-scatter.svg", height: 60%)),
   uncover("2-", align(center + horizon, image("img/helices_0-1188-fkdc-bandwidth-alpha-loss_contour.svg", height: 60%))),
 )
 
@@ -614,7 +616,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 #grid(columns: (1fr, 1fr), column-gutter: 1em,
-  align(center + horizon, image("img/r2-fkn-kn-helices_0.svg", height: 58%)),
+  align(center + horizon, image("img/defensa/entrega/r2-fkn-kn-helices_0.svg", height: 58%)),
   uncover("2-", align(center + horizon, image("img/helices_0-fkn_kn-mean_test_score.svg", width: 100%))),
 )
 
@@ -663,7 +665,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 #grid(columns: (55%, 45%), column-gutter: 1em,
-  [#only(1, image("img/pinguinos-scatter.svg"))#only("2-", image("img/pinguinos-crudo-vs-std-r2.svg"))],
+  [#only(1, image("img/pinguinos-scatter.svg"))#only("2-", image("img/defensa/entrega/pinguinos-crudo-vs-std-r2.svg"))],
   align(horizon)[
     `pinguinos`: picos y aletas en mm, de 13 a 230; masa en g, de 2700 a 6300.
 
@@ -695,7 +697,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
   [
     #only(1, align(center + horizon, image("img/eslabones-scatter-3d.svg", height: 66%)))
     #only("2-", grid(columns: 2, gutter: 2pt,
-      ..("pionono", "eslabones", "helices", "hueveras").map(f => image("img/" + f + "-caida_r2-15d.svg")),
+      ..("pionono", "eslabones", "helices", "hueveras").map(f => image("img/defensa/entrega/" + f + "-caida_r2-15d.svg")),
     ))
   ],
   align(horizon)[
@@ -731,7 +733,7 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
     #v(0.5em)
     #uncover("2-")[Después, #fkdc llega a $R^2 approx 0.74$: a la par de #logr ($0.76$), por debajo de #kdc ($0.77$) y por encima de #gbt ($0.67$).]
   ],
-  align(center + horizon, image("img/mnist-r2-boxplot.svg", height: 62%)),
+  align(center + horizon, image("img/defensa/entrega/mnist-r2-boxplot.svg", height: 62%)),
 )
 
 #intuicion[Hay que limpiar antes: quedarse con las direcciones en que los datos más varían, y recién ahí medir.]
