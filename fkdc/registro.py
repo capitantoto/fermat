@@ -11,17 +11,16 @@ Campos que deciden en qué comparaciones entra un clasificador:
 
 - `local`: corre sin conexión en este equipo (pesos descargados una vez, cualquiera sea
   su licencia). La comparación crítica usa solo clasificadores locales; los que solo
-  corren por una API (TabPFN Plus, Jev) son extras secundarios.
+  corren por una API (TabPFN Plus) son extras secundarios.
 - `tesis`: forma parte de los resultados entregados (figuras y tablas de `fkdc/viz.py`).
 - `ejecutor`: `"tarea"` si se evalúa con `fkdc.tarea.Tarea` (y por lo tanto con
-  `fkdc.correr`); si no, el módulo que lo evalúa por su cuenta (texto).
+  `fkdc.correr`); si no, el módulo que lo evalúa por su cuenta.
 - `carril`: `"cpu"` (muchas tareas a la vez, un hilo cada una), `"torch"` (modelos de
   `torch`, en serie en un proceso con varios hilos; TabPFN usa MPS) o `"api"` (servicio
   remoto con cuota).
 
 La grilla de una entrada es un dict o una función `(nombre, n_muestras, n_atributos)`
-que la adapta al dataset; las campañas pueden reemplazarla (`fkdc.campanias`). Los
-oráculos construyen estimador y grilla según la variante (`por_variante`).
+que la adapta al dataset; las campañas pueden reemplazarla (`fkdc.campanias`).
 """
 
 from dataclasses import dataclass
@@ -38,8 +37,6 @@ grupos = (
     "compendio",
     "profundos",
     "fundacionales",
-    "oraculo",
-    "texto",
     "clasicos",
 )
 carriles = ("cpu", "torch", "api")
@@ -94,13 +91,6 @@ def kdc_exacto():
     return KDClassifier(metric="euclidea_exacta")
 
 
-def aplica_oraculo(variante: str) -> bool:
-    """Los oráculos existen para las familias sintéticas con variedad conocida."""
-    from fkdc.oraculo import mapas_oraculo
-
-    return not variante.endswith("_std") and variante.split("_")[0] in mapas_oraculo
-
-
 descripciones_tesis = {
     "fkdc": "KDC con distancia de Fermat muestral",
     "kdc": "KDC euclídeo con sklearn.KernelDensity, como en la tesis",
@@ -111,47 +101,6 @@ descripciones_tesis = {
     "svc": "máquina de soporte vectorial (RBF)",
     "gbt": "gradient boosting (HistGradientBoosting)",
 }
-
-
-def _entradas_texto() -> list[Clasificador]:
-    """Laya y GLiNER (locales) y Jev (API) por régimen, como los nombra `fkdc.texto`.
-
-    Se evalúan con `fkdc.texto` (no con `Tarea`): el registro solo los lista.
-    """
-    from fkdc.texto import familias, nombre_clf, regimenes
-
-    entradas = []
-    for regimen, abreviatura in regimenes.items():
-        for familia in familias:
-            for modelo, idioma in (
-                ("multilingual", "es"),
-                ("english", "en"),
-                ("multilingual", "en"),
-            ):
-                entradas.append(
-                    Clasificador(
-                        nombre_clf(regimen, modelo, idioma, familia),
-                        "texto",
-                        "fkdc.texto:LayaClassifier"
-                        if familia == "laya"
-                        else "fkdc.texto:GlinerClassifier",
-                        carril="torch",
-                        ejecutor="fkdc.texto",
-                        descripcion=f"{familia} ({modelo}, {idioma}), {regimen}",
-                    )
-                )
-        entradas.append(
-            Clasificador(
-                f"jev_{abreviatura}",
-                "texto",
-                "scripts/jev",
-                local=False,
-                carril="api",
-                ejecutor="scripts/jev",
-                descripcion=f"Jev (TypeSafe, API), régimen {regimen}",
-            )
-        )
-    return entradas
 
 
 @cache
@@ -205,7 +154,7 @@ def registro() -> dict[str, Clasificador]:
                 f"fkdc.profundos:clasificadores.{nombre}",
                 carril="torch",
                 semilla=True,
-                # Como en su barrido (`scripts/profundos.py`): CPU con 4 hilos
+                # CPU con 4 hilos
                 opciones=(("dispositivo", "cpu"), *hilos),
             )
             for nombre, hilos in (
@@ -230,14 +179,6 @@ def registro() -> dict[str, Clasificador]:
                 ("tabpfn_v2", "TabPFN v2 con pesos locales (licencia priorlabs-1-1)"),
             )
         ),
-        Clasificador(
-            "tabpfn_ajustado",
-            "fundacionales",
-            "fkdc.tabpfn_ajustado:clasificador",
-            carril="torch",
-            semilla=True,
-            descripcion="TabPFN-3.5 con pesos locales, ajustado a cada tarea",
-        ),
         *(
             Clasificador(
                 nombre,
@@ -250,18 +191,6 @@ def registro() -> dict[str, Clasificador]:
             )
             for nombre in ("tabpfn_api", "tabpfn_plus")
         ),
-        *(
-            Clasificador(
-                f"{base}_oraculo",
-                "oraculo",
-                "fkdc.oraculo:clasificador_oraculo",
-                por_variante=True,
-                argumentos=(("clf", base),),
-                descripcion=f"{base} sobre las coordenadas intrínsecas φ",
-            )
-            for base in ("lr", "gnb", "kdc", "kn", "svc", "gbt")
-        ),
-        *_entradas_texto(),
         *(
             Clasificador(
                 nombre,
@@ -307,11 +236,6 @@ def nombres(
         and (local is None or e.local == local)
         and (ejecutor is None or e.ejecutor == ejecutor)
     ]
-
-
-def aplica(nombre: str, variante: str) -> bool:
-    """Si el clasificador `nombre` corre sobre la variante de dataset `variante`."""
-    return aplica_oraculo(variante) if entrada(nombre).grupo == "oraculo" else True
 
 
 def puntuacion(estimador) -> str:

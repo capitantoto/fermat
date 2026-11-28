@@ -3,8 +3,8 @@ Clasificadores clásicos, sin redes preentrenadas de ningún tipo, que podrían 
 TabPFN en las tareas de la tesis.
 
 Como el compendio (`fkdc.compendio`), no forman parte de los resultados de la tesis:
-tienen registro propio (`clasificadores`, `grillas`) y resultados propios en
-`sandbox/fundacionales/infos` (ver `scripts/clasicos.py`).
+tienen registro propio (`clasificadores`, `grillas`) y corren como un conjunto más de
+las campañas (`fkdc.campanias`).
 
 - `kdc_ard`: KDC con núcleo gaussiano producto y un ancho de banda por variable, que se
   eligen maximizando la log-verosimilitud dejando uno afuera de la probabilidad a
