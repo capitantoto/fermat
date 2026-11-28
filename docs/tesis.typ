@@ -1487,30 +1487,7 @@ Un proyecto de código preexistente a esta monografía ya implementa el cálculo
 
 Entrenar un algoritmo _supervisado_ de clasificación requiere apartar una fracción de las observaciones disponibles #footnote[De no hacerlo y evaluar al clasificador sobre los mismos datos de entrenamiento, se corre el riesgo de sobreajustar el clasificador a los datos. De entrenar $k$-NN con toda la muestra, se puede tomar $k =1$ incondicionalmente. Durante el entrenamiento se acertará la clase correcta siempre, ya que cada observación es su propia vecina con distancia cero, pero el clasificador resultante generalizará muy mal a nuevas observaciones.] y conformar un conjunto de _test_ en el que evaluar la pérdida objetivo $L$. ¿Cómo calculamos entonces la distancia muestral de Fermat de una _nueva_ observación $x_0$ a los elementos de cada grupo $GG_i, i in [K]$, si no incluimos su nodo en el grafo completo de cada clase durante el entrenamiento?
 
-Sencillamente, para cada una de las $GG_i in GG$ clases, definimos el conjunto $ Q_i= {x_0} union {x_j : x_j in XX, g_j = i}, $ resultante de unir la nueva observación $x_0$ al conjunto de entrenamiento correspondiente a la clase $GG_i$, y recomputamos $D_(Q_i, alpha) (x_0, y) forall y in Q_i$. Aunque sencillo de describir, resultaría absurdamente costoso computacionalmente recomputar la matriz completa de distancias $D_(Q_i, alpha)$ para cada una de las $K$ clases por _cada_ nueva observación. En su lugar, implementamos un sencillo algoritmo "incremental", que calcula únicamente las $N_i$ distancias desde la nueva observación $x_0$ a la muestra de la clase en cuestión, sin recomputar las geodésicas entre pares de esa muestra. #footnote[Para más detalles al respecto, léase el método `SampleFermatDistance._distancia` en el módulo `fkdc/fermat.py`.] El @alg-fermat-oos resume el procedimiento. La memoria cuadrática y el costo cúbico del entrenamiento impiden usar el grafo completo más allá de unas decenas de miles de observaciones por clase; las alternativas para escalar se discuten en @trabajo-futuro.
-
-// TODO autor: pseudocódigo agregado a pedido del jurado; transcribe `SampleFermatDistance` y `FermatKDE.score_samples` (fkdc/fermat.py). Confirmar notación y si se quiere enunciar por qué el paso 5 da exactamente $D_(Q_i, alpha)(x_0, q_b)$ (un camino mínimo no vuelve a pasar por $x_0$).
-#figure(
-  kind: "algoritmo",
-  supplement: [Algoritmo],
-  align(left, block(width: 100%, inset: 1em, stroke: (y: 0.5pt))[
-    *Entrenamiento*, para cada clase $i in [K]$:
-    + $XX_i <- {x_j in XX : g_j = i}$, con $N_i = abs(XX_i)$ elementos $q_1, dots, q_(N_i)$.
-    + $W_i [a, b] <- norm(q_a - q_b)^alpha$ para todo par $a, b in [N_i]$: el grafo completo de $XX_i$.
-    + $A_i <- $ caminos mínimos entre todos los pares de $W_i$, de modo que $A_i [a, b] = D_(XX_i, alpha)(q_a, q_b)$. Se guarda $A_i$.
-
-    *Evaluación* de una nueva observación $x_0$, para cada clase $i in [K]$, con $Q_i = {x_0} union XX_i$:
-    4. $e_a <- norm(x_0 - q_a)^alpha$ para $a in [N_i]$.
-    + $D_(Q_i, alpha)(x_0, q_b) <- min_(a in [N_i]) (e_a + A_i [a, b])$ para $b in [N_i]$.
-    + $s_i (x_0) <- N^(-1) sum_(b=1)^(N_i) K_h (D_(Q_i, alpha)(x_0, q_b))$, que es $hat(f)_i (x_0) times hat(pi)_i$ como en @clf-kde-variedad: el $N_i^(-1)$ de la densidad se cancela con $hat(pi)_i = N_i slash N$.
-
-    *Salida*: $hat(Pr)(G = i | x_0) = s_i (x_0) slash sum_(j=1)^K s_j (x_0)$.
-  ]),
-  caption: flex-caption(
-    [Distancia de Fermat muestral _out-of-sample_ y regla de #fkdc. El paso 3 cuesta $O(N_i^3)$ operaciones y $O(N_i^2)$ de memoria por clase y se hace una sola vez; los pasos 4 a 6 cuestan $O(N_i (d + N_i))$ por clase y por observación nueva. #fkn usa las mismas distancias del paso 5 y reemplaza el paso 6 por el voto de los $k$ vecinos más cercanos.],
-    [Distancia de Fermat _out-of-sample_ y regla de #fkdc],
-  ),
-) <alg-fermat-oos>
+Sencillamente, para cada una de las $GG_i in GG$ clases, definimos el conjunto $ Q_i= {x_0} union {x_j : x_j in XX, g_j = i}, $ resultante de unir la nueva observación $x_0$ al conjunto de entrenamiento correspondiente a la clase $GG_i$, y recomputamos $D_(Q_i, alpha) (x_0, y) forall y in Q_i$. Aunque sencillo de describir, resultaría absurdamente costoso computacionalmente recomputar la matriz completa de distancias $D_(Q_i, alpha)$ para cada una de las $K$ clases por _cada_ nueva observación. En su lugar, implementamos un sencillo algoritmo "incremental", que calcula únicamente las $N_i$ distancias desde la nueva observación $x_0$ a la muestra de la clase en cuestión, sin recomputar las geodésicas entre pares de esa muestra. #footnote[Para más detalles al respecto, léase el método `SampleFermatDistance._distancia` en el módulo `fkdc/fermat.py`.] El @alg-fermat-oos, en el #link(<anexo-oos>)[Anexo] dedicado a esta estimación fuera de la muestra #footnote[Del inglés _out-of-sample_, "fuera de la muestra": observaciones que no formaron parte del entrenamiento.], resume el procedimiento junto con su costo y el código que lo implementa. La memoria cuadrática y el costo cúbico del entrenamiento impiden usar el grafo completo más allá de unas decenas de miles de observaciones por clase; las alternativas para escalar se discuten en @trabajo-futuro.
 
 == Elección del ancho de banda para clasificación
 
@@ -2410,6 +2387,95 @@ En todos los casos yo, Gonzalo Barrera Borla, examiné, verifiqué y decidí qu�
 
 #outline(target: figure.where(kind: image), title: "Listado de Figuras")
 #outline(target: figure.where(kind: table), title: "Listado de Tablas")
+
+// ANEXO OOS: redactado por Claude (IA) a pedido del autor, a partir de `fkdc/fermat.py` y del dictamen del jurado (que pidió el pseudocódigo y destacó el algoritmo). Todo lo que afirma sale del código; revisar la notación y la justificación del paso 5.
+#pagebreak(weak: true)
+#heading(numbering: none, level: 1)[Anexo: Distancia de Fermat fuera de la muestra] <anexo-oos>
+
+// El código, en un cuerpo menor para que cada renglón entre en el ancho de la página
+#show raw.where(block: true): set text(size: 0.82em)
+
+Este anexo detalla cómo #fkdc y #fkn calculan la distancia de Fermat muestral entre una observación nueva y la muestra de entrenamiento, el paso que distingue a nuestra implementación del paquete `fermat` (cf. @propuesta-original). El código está en el módulo `fkdc/fermat.py` del repositorio y se reparte en tres piezas:
+
+- la función `fermat_muestral`, que calcula la distancia de Fermat muestral entre todos los pares de una muestra;
+- la clase `SampleFermatDistance`, que guarda esas distancias por clase y las extiende a observaciones nuevas, y
+- los estimadores `FermatKDE`, `KDClassifier` y `FermatKNeighborsClassifier`, que la usan como cualquier otra métrica de `scikit-learn`.
+
+#heading(numbering: none, level: 2)[Entrenamiento]
+
+Para cada clase $i$, con muestra $XX_i$ de $N_i$ observaciones, `fermat_muestral` arma el grafo completo con aristas $norm(q_a - q_b)^alpha$ y calcula los caminos mínimos entre todos los pares con `scipy.sparse.csgraph.shortest_path`:
+
+```python
+def fermat_muestral(Q, alpha=1, valor_relleno=np.inf):
+    """Distancia de Fermat muestral sobre el grafo completo de Q."""
+    adyacencias = np.ma.masked_array(
+        euclidean(Q) ** alpha,
+        np.diag([True] * Q.shape[0]),
+        fill_value=valor_relleno,
+    )
+    return shortest_path(csgraph_from_dense(adyacencias, valor_relleno), directed=False)
+```
+
+El resultado es la matriz $A_i$, con $A_i [a, b] = D_(XX_i, alpha)(q_a, q_b)$. Se calcula una sola vez por clase y por valor de $alpha$, y queda guardada en un caché en disco: durante la búsqueda de hiperparámetros, todos los anchos de banda $h$ que comparten un $alpha$ reutilizan la misma matriz. `SampleFermatDistance` recibe la muestra completa junto con sus etiquetas y guarda una matriz por clase; el grafo de cada clase no incluye observaciones de las demás.
+
+#heading(numbering: none, level: 2)[Evaluación de una observación nueva]
+
+Dada una observación nueva $x_0$, queremos $D_(Q_i, alpha)(x_0, q_b)$ para cada $q_b in XX_i$, con $Q_i = {x_0} union XX_i$: la distancia en el grafo ampliado con el nodo $x_0$. El método `_distancia_muestral` la obtiene sin recalcular $A_i$:
+
+```python
+def _distancia_muestral(self, X):
+    """Distancia de cada punto en X a cada punto en Q, vía la muestra."""
+    distancias_muestrales = -np.ones((X.shape[0], self.N))
+
+    for lbl in self.etiquetas:
+        mascara_grupo = self.grupos == lbl
+        a_Q_lbl = euclidean(X, self.Q[mascara_grupo]) ** self.alpha
+        for i in range(len(X)):
+            distancias_muestrales[i, mascara_grupo] = np.min(
+                a_Q_lbl[i].T + self.A[lbl], axis=1
+            )
+    assert np.all(distancias_muestrales >= 0)
+    return distancias_muestrales
+```
+
+Es decir: se calculan las $N_i$ aristas nuevas $e_a = norm(x_0 - q_a)^alpha$ y, para cada destino $q_b$, se toma el mejor primer salto, $min_a (e_a + A_i [a, b])$. El @alg-fermat-oos resume el procedimiento completo, incluida la regla de #fkdc.
+
+// TODO autor: pseudocódigo agregado a pedido del jurado; transcribe `SampleFermatDistance` y `FermatKDE.score_samples` (fkdc/fermat.py). Confirmar la notación.
+#figure(
+  kind: "algoritmo",
+  supplement: [Algoritmo],
+  align(left, block(width: 100%, inset: 1em, stroke: (y: 0.5pt))[
+    *Entrenamiento*, para cada clase $i in [K]$:
+    + $XX_i <- {x_j in XX : g_j = i}$, con $N_i = abs(XX_i)$ elementos $q_1, dots, q_(N_i)$.
+    + $W_i [a, b] <- norm(q_a - q_b)^alpha$ para todo par $a, b in [N_i]$: el grafo completo de $XX_i$.
+    + $A_i <- $ caminos mínimos entre todos los pares de $W_i$, de modo que $A_i [a, b] = D_(XX_i, alpha)(q_a, q_b)$. Se guarda $A_i$.
+
+    *Evaluación* de una nueva observación $x_0$, para cada clase $i in [K]$, con $Q_i = {x_0} union XX_i$:
+    4. $e_a <- norm(x_0 - q_a)^alpha$ para $a in [N_i]$.
+    + $D_(Q_i, alpha)(x_0, q_b) <- min_(a in [N_i]) (e_a + A_i [a, b])$ para $b in [N_i]$.
+    + $s_i (x_0) <- N^(-1) sum_(b=1)^(N_i) K_h (D_(Q_i, alpha)(x_0, q_b))$, que es $hat(f)_i (x_0) times hat(pi)_i$ como en @clf-kde-variedad: el $N_i^(-1)$ de la densidad se cancela con $hat(pi)_i = N_i slash N$.
+
+    *Salida*: $hat(Pr)(G = i | x_0) = s_i (x_0) slash sum_(j=1)^K s_j (x_0)$.
+  ]),
+  caption: flex-caption(
+    [Distancia de Fermat muestral _out-of-sample_ y regla de #fkdc. El paso 3 cuesta $O(N_i^3)$ operaciones y $O(N_i^2)$ de memoria por clase y se hace una sola vez; los pasos 4 a 6 cuestan $O(N_i (d + N_i))$ por clase y por observación nueva. #fkn usa las mismas distancias del paso 5 y reemplaza el paso 6 por el voto de los $k$ vecinos más cercanos.],
+    [Distancia de Fermat _out-of-sample_ y regla de #fkdc],
+  ),
+) <alg-fermat-oos>
+
+// TODO autor: la justificación que sigue es un argumento de una línea, redactado por la IA; confirmar que es el que querés dar.
+El paso 5 no es una aproximación. Como los pesos de las aristas son positivos, un camino mínimo de $x_0$ a $q_b$ en el grafo ampliado sale de $x_0$ por una única arista, hacia algún $q_a$, y no vuelve a pasar por $x_0$; el resto del camino transcurre dentro de $XX_i$ y es, por lo tanto, un camino mínimo de $q_a$ a $q_b$ en el grafo original, de costo $A_i [a, b]$. Minimizar sobre $a$ da exactamente $D_(Q_i, alpha)(x_0, q_b)$. Agregar $x_0$ sí podría acortar la distancia entre dos observaciones de la muestra --- usándolo como atajo ---, pero esas distancias no se recalculan porque ninguno de los dos clasificadores las usa: #fkdc y #fkn solo necesitan las distancias _desde_ $x_0$. Con $alpha = 1$, por la desigualdad triangular, el mínimo se alcanza en el salto directo y la distancia es la euclídea.
+
+En #fkn las distancias de $x_0$ a todas las observaciones de entrenamiento se obtienen de la misma manera, cada una a través del grafo de la clase a la que pertenece la observación de destino, y sobre ellas votan los $k$ vecinos más cercanos.
+
+#heading(numbering: none, level: 2)[Costo y escalabilidad]
+
+Con $N_i$ observaciones en la clase $i$ y $d$ atributos:
+
+- *entrenamiento:* $O(N_i^2 d)$ operaciones para las aristas y $O(N_i^3)$ para los caminos mínimos entre todos los pares, con $O(N_i^2)$ de memoria por clase;
+- *evaluación:* $O(N_i d + N_i^2)$ operaciones por clase y por observación nueva.
+
+La matriz $A_i$ ocupa $8 N_i^2$ bytes en doble precisión: unos $0.8$ GB para $N_i = 10^4$ y $80$ GB para $N_i = 10^5$. Junto con el costo cúbico del entrenamiento, eso limita el uso del grafo completo a unas decenas de miles de observaciones por clase; en los datasets de esta tesis, con clases de a lo sumo unos centenares de observaciones de entrenamiento, la memoria nunca fue una restricción. Las alternativas para escalar --- el grafo de $k$ vecinos o un subconjunto de puntos de referencia --- se discuten en @trabajo-futuro.
 
 // Dos fichas por página: márgenes verticales reducidos en todo el anexo.
 #set page(margin: (top: 0.7in, bottom: 0.7in))
