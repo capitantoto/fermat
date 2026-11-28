@@ -1,15 +1,13 @@
 """
 Figuras y tablas de la segunda parte de la defensa (posteriores a la entrega).
 
-Lee la corrida heroica (`sandbox/heroica`: réplica prerregistrada, contrastes de
-Wilcoxon e infos) y los barridos de 25 semillas (`sandbox/fundacionales`), y escribe
+Lee la corrida heroica (`sandbox/heroica`: contrastes de Wilcoxon e infos) y escribe
 SVG en `docs/img/defensa/` y CSV en `docs/data/defensa/`, que `docs/defensa.typ` usa.
 
 Uso, desde la raíz del repositorio, después de `scripts/wilcoxon.py`:
-    .venv/bin/python scripts/figuras_defensa.py [replica] [mapa] [oraculo] [nuevos]
+    .venv/bin/python scripts/figuras_defensa.py [calibracion] [mapa] [nuevos]
 """
 
-import json
 import logging
 import sys
 
@@ -28,7 +26,6 @@ logging.basicConfig(
 logger = logging.getLogger("figuras_defensa")
 
 dir_heroica = dir_raiz / "sandbox/heroica"
-dir_fundacionales = dir_raiz / "sandbox/fundacionales"
 dir_img = dir_raiz / "docs/img/defensa"
 dir_data = dir_raiz / "docs/data/defensa"
 crudas_tesis = [
@@ -66,25 +63,6 @@ plt.rcParams.update(
         "axes.spines.right": False,
     }
 )
-
-
-def veredictos():
-    """Conteo de veredictos de la réplica prerregistrada, primaria y sensibilidades."""
-    analisis = {
-        "primaria": "replica-heroica.csv",
-        "kdc de sklearn": "replica-heroica-kdc-sklearn.csv",
-        "selección ciega a α": "replica-heroica-seleccion-v6.csv",
-        "R² templado": "replica-heroica-r2-templado.csv",
-        "25 semillas de la tesis": "replica-heroica-semillas-25.csv",
-    }
-    orden = ["replica", "no concluyente", "no replica", "contradice"]
-    filas = []
-    for nombre, archivo in analisis.items():
-        conteo = pd.read_csv(dir_heroica / archivo).veredicto.value_counts()
-        filas.append({"análisis": nombre, **{v: int(conteo.get(v, 0)) for v in orden}})
-    tabla = pd.DataFrame(filas)
-    tabla.to_csv(dir_data / "replica-veredictos.csv", index=False)
-    return tabla
 
 
 def pares_wilcoxon():
@@ -155,45 +133,6 @@ def fkdc_kdc_crudo_templado(pares):
     plt.close(fig)
 
 
-def grupo_lider(pares):
-    """Veces en el grupo líder (no peor que la mejor mediana, Holm) por clasificador."""
-    resultado = json.loads((dir_heroica / "wilcoxon/resultados.json").read_text())
-    filas = []
-    for conjunto in ("tesis", "ampliado"):
-        miembros = resultado["conjuntos"][conjunto]
-        for metrica in ("r2", "r2_temp"):
-            cuenta = dict.fromkeys(miembros, 0)
-            for v in [x["id"] for x in resultado["variantes"]]:
-                valores = resultado["valores"][metrica][v]
-                medianas = {
-                    c: float(
-                        np.median([round(x, 3) for x in valores[c] if x is not None])
-                    )
-                    for c in miembros
-                }
-                mejor = sorted(miembros, key=lambda c: -medianas[c])[0]
-                for c in miembros:
-                    if c == mejor:
-                        cuenta[c] += 1
-                        continue
-                    r = par(pares, metrica, v, mejor, c)
-                    if r[f"holm_{conjunto}"] >= alfa:
-                        cuenta[c] += 1
-            for c, n in cuenta.items():
-                filas.append(
-                    {"conjunto": conjunto, "metrica": metrica, "clf": c, "n": n}
-                )
-    tabla = pd.DataFrame(filas).pivot_table(
-        index=["conjunto", "clf"], columns="metrica", values="n"
-    )
-    tabla = tabla.reset_index().sort_values(
-        ["conjunto", "r2"], ascending=[False, False]
-    )
-    tabla["clf"] = tabla.clf.replace({"kdc_exacto": "kdc"})
-    tabla.to_csv(dir_data / "grupo-lider.csv", index=False)
-    return tabla
-
-
 def mapa_tabpfn(techo=0.99995):
     """Mediana de R² crudo por dataset: fkdc, dos clásicos y TabPFN (100 semillas)."""
     c = campanias.campania(
@@ -257,48 +196,6 @@ def mapa_tabpfn(techo=0.99995):
     return tabla
 
 
-def oraculo():
-    """Oráculo (LR en coordenadas intrínsecas) frente a fkdc y TabPFN, 25 semillas."""
-    r = pd.read_csv(dir_fundacionales / "resumen-oraculo.csv").set_index("variante")
-    t = pd.read_csv(dir_fundacionales / "resumen-tabpfn.csv")
-    t = t[t.clf.eq("tabpfn")].set_index("dataset")
-    elegidos = [
-        "lunas_lo", "espirales_lo", "helices_0", "hueveras_0", "pionono_0",
-        "helices_12", "hueveras_12",
-    ]  # fmt: skip
-    oraculos = [c for c in r.columns if c.endswith("_oraculo_r2_mediana")]
-    tabla = pd.DataFrame(
-        {
-            "dataset": elegidos,
-            "fkdc": [r.loc[v, "fkdc_r2_mediana"] for v in elegidos],
-            "tabpfn": [t.loc[v, "r2_mediana"] for v in elegidos],
-            "lr_oraculo": [r.loc[v, "lr_oraculo_r2_mediana"] for v in elegidos],
-            "mejor_oraculo": [r.loc[v, oraculos].max() for v in elegidos],
-        }
-    ).round(3)
-    tabla.to_csv(dir_data / "oraculo.csv", index=False)
-    return tabla
-
-
-def anchos_ard():
-    """Cociente entre la menor ventana de ruido y la mayor de señal en kdc_ard."""
-    anchos = pd.read_csv(dir_fundacionales / "anchos-kdc_ard.csv")
-    senal = ["h1", "h2", "h3"]  # las variantes `_12` tienen D = 3 + 12 de ruido
-    ruido = [f"h{k}" for k in range(4, 16)]
-    anchos["cociente"] = anchos[ruido].min(axis=1) / anchos[senal].max(axis=1)
-    tabla = (
-        anchos.groupby("variante")
-        .agg(
-            cociente_mediano=("cociente", "median"),
-            separa=("cociente", lambda c: float((c > 1).mean())),
-        )
-        .round(2)
-        .reset_index()
-    )
-    tabla.to_csv(dir_data / "anchos-kdc_ard.csv", index=False)
-    return tabla
-
-
 def datasets_nuevos(semilla=1312):
     """Dispersión en las tres primeras coordenadas de cuatro variedades nuevas."""
     from fkdc.variedades import variedades
@@ -324,16 +221,10 @@ def main():
     dir_img.mkdir(parents=True, exist_ok=True)
     dir_data.mkdir(parents=True, exist_ok=True)
     pedidas = set(sys.argv[1:])
-    if not pedidas or "replica" in pedidas:
-        logger.info("Veredictos:\n%s", veredictos().to_string(index=False))
-        pares = pares_wilcoxon()
-        fkdc_kdc_crudo_templado(pares)
-        logger.info("Grupo líder:\n%s", grupo_lider(pares).to_string(index=False))
+    if not pedidas or "calibracion" in pedidas:
+        fkdc_kdc_crudo_templado(pares_wilcoxon())
     if not pedidas or "mapa" in pedidas:
         logger.info("Mapa TabPFN:\n%s", mapa_tabpfn().round(3).to_string())
-    if not pedidas or "oraculo" in pedidas:
-        logger.info("Oráculo:\n%s", oraculo().to_string(index=False))
-        logger.info("Anchos kdc_ard: %s", anchos_ard().columns.tolist())
     if not pedidas or "nuevos" in pedidas:
         datasets_nuevos()
 
