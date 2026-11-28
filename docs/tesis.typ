@@ -2487,6 +2487,61 @@ Con $N_i$ observaciones en la clase $i$ y $d$ atributos:
 
 La matriz $A_i$ ocupa $8 N_i^2$ bytes en doble precisión: unos $0.8$ GB para $N_i = 10^4$ y $80$ GB para $N_i = 10^5$. Junto con el costo cúbico del entrenamiento, eso limita el uso del grafo completo a unas decenas de miles de observaciones por clase; en los datasets de esta tesis, con clases de a lo sumo unos centenares de observaciones de entrenamiento, la memoria nunca fue una restricción. Las alternativas para escalar --- el grafo de $k$ vecinos o un subconjunto de puntos de referencia --- se discuten en @trabajo-futuro.
 
+// ANEXO EXPERIMENTOS: diseñado, implementado y redactado por Claude (IA) a pedido del autor, a partir de las preguntas del jurado en la defensa. El autor todavía no revisó ni el código (`scripts/experimentos_jurado.py`) ni las lecturas de los resultados: todo este anexo es una propuesta.
+#pagebreak(weak: true)
+#heading(numbering: none, level: 1)[Anexo: Experimentos posteriores a la defensa] <anexo-experimentos>
+
+Dos preguntas del jurado en la defensa admiten una respuesta experimental barata, porque se pueden plantear sobre variedades conocidas, donde la regla de Bayes y la densidad de volumen tienen forma cerrada. Las reunimos aquí, fuera del cuerpo de la tesis, porque son posteriores a su evaluación. El código está en `scripts/experimentos_jurado.py` y las tablas por semilla en `docs/data/posdefensa/`. En ambos experimentos los hiperparámetros se eligen por validación cruzada de 5 pliegos sobre la log-verosimilitud, sin la regla de parsimonia de @r1sd, y cada configuración se repite con 40 semillas.
+
+#heading(numbering: none, level: 2)[Clases de distinto tamaño sobre el círculo]
+
+La pregunta, del Dr. Matthieu Jonckheere, es si la escala $N_i^(-beta)$ de la distancia de Fermat muestral (@convergencia-sfd) sesga a #fkdc cuando las clases tienen distinto tamaño, y si se la puede corregir (@propuesta-original). Tomamos dos clases sobre la circunferencia unidad, de modo que $d_MM = 1$, con densidades de von Mises de igual concentración ($kappa = 1.5$) centradas en puntos opuestos, y muestras de entrenamiento de 400 y 100 observaciones; como control, repetimos con 400 y 400. Evaluamos sobre 2000 observaciones nuevas de la misma mezcla, donde conocemos la regla de Bayes. Con $alpha$ fijo, comparamos cuatro variantes:
+
+- la regla de la tesis, tal como la implementa #fkdc;
+- la _reescalada_, que multiplica la distancia de cada clase por $N_i^beta$, con $beta = (alpha - 1) slash d_MM$ y el $d_MM = 1$ correcto;
+- la de _grafo submuestreado_, que arma el grafo de cada clase con tantas observaciones como tiene la menor y conserva las proporciones de clase, y
+- la de _muestra submuestreada_, que además iguala las proporciones.
+
+#tabla_csv(
+  "data/posdefensa/circulo-resumen.csv",
+  headers: (tamanos: [tamaños], alfa: [$alpha$], A: [regla de la tesis], B: [reescalada], C: [grafo submuestreado], D: [muestra submuestreada]),
+  collapse: ("tamanos",),
+  caption: [Dos clases sobre el círculo, promedios de 40 semillas. En cada celda, el _exceso de riesgo_ --- la diferencia entre el riesgo del clasificador y el de la regla de Bayes --- y, entre paréntesis, la _cuota de la clase menor_: la diferencia, en puntos porcentuales, entre la fracción de observaciones que el clasificador asigna a la clase menor y la que le asigna la regla de Bayes.],
+  short-caption: [Clases de distinto tamaño sobre el círculo],
+)
+
+Con $alpha = 1$ la distancia es la euclídea y las tres primeras variantes prácticamente coinciden. Con $alpha > 1$ y clases de 400 y 100, la regla de la tesis asigna a la clase mayor 11 y 16 puntos porcentuales de las observaciones que la regla de Bayes asigna a la menor ($alpha = 2$ y $3$), y su exceso de riesgo pasa de $0.001$ a $0.041$ y $0.075$: el sesgo existe y crece con $alpha$. Reescalar por $N_i^beta$ lo corrige casi por completo con $alpha = 2$ y en buena medida con $alpha = 3$, donde se pasa algo de largo en la dirección contraria. Submuestrear el grafo reduce el sesgo a poco más de la mitad, y submuestrear también las proporciones lo invierte. Con clases del mismo tamaño, las cuatro variantes dan prácticamente lo mismo.
+
+Esto apoya la limitación señalada en @propuesta-original, y precisa su alcance: los resultados de la tesis no se ven afectados porque en los datasets desbalanceados la validación cruzada eligió $alpha = 1$, pero la corrección solo funciona tan bien porque aquí conocemos $d_MM$. Con $d_MM$ estimada, $beta$ hereda el error de esa estimación, y queda por ver cuánto del beneficio se conserva.
+
+#heading(numbering: none, level: 2)[Clases sobre una misma esfera, con y sin densidad de volumen]
+
+Las preguntas, de la Dra. Daniela Rodríguez, son si lo que calculamos es una densidad, cuánto cuesta omitir la densidad de volumen cuando se la conoce, y qué pasa con distribuciones no uniformes sobre una variedad compartida por todas las clases. Tomamos tres clases sobre la esfera $S^2$, con densidades de von Mises--Fisher centradas en tres puntos a unos 60° entre sí y concentraciones $kappa = 8$, $8$ y $25$, con 400 observaciones de entrenamiento y 2000 de evaluación, repartidas por igual. Comparamos la regla de Bayes con cinco clasificadores por núcleos, que solo difieren en cómo miden:
+
+- con la distancia geodésica de la esfera y la densidad de volumen $theta_p (q)$ de @vol-dens: el estimador de @kde-variedad;
+- con la distancia geodésica y $theta equiv 1$;
+- con la distancia euclídea del espacio ambiente, como #kdc;
+- con la distancia de Fermat muestral y $alpha$ elegido por validación cruzada entre $1$, $1.5$, $2$ y $3$, como #fkdc, y
+- con la distancia de Fermat y $alpha$ fijo en $2$ y en $3$.
+
+Además del $R^2$, la exactitud y el exceso de riesgo, calculamos la _masa_: cuánto integra sobre la esfera lo que cada método estima como densidad de una clase, normalizado con la dimensión intrínseca $d_MM = 2$, promediando las tres clases. Una densidad integra uno.
+
+#tabla_csv(
+  "data/posdefensa/esfera-resumen.csv",
+  headers: (estimador: [distancia], r2: [$R^2$], exactitud: [exactitud], exceso: [exceso de riesgo], masa: [masa]),
+  caption: [Tres clases sobre $S^2$, medianas de 40 semillas, con el ancho de banda elegido por validación cruzada.],
+  short-caption: [Clases sobre una misma esfera, con y sin densidad de volumen],
+)
+
+Tres lecturas. La primera: para clasificar, en este problema, omitir $theta$ no cuesta nada. Las tres filas que siguen a la regla de Bayes son indistinguibles entre sí, y todas quedan a medio punto de exactitud de la regla de Bayes. Los anchos de banda elegidos, entre $0.13$ y $0.25$ radianes, son chicos respecto de la curvatura de la esfera, que es justamente el régimen en que @omision-theta argumenta que $theta approx 1$.
+
+La segunda: sin $theta$, la estimación con distancia geodésica no es exactamente una densidad, pero le falta poco: integra $0.992$ en la mediana, y nunca menos de $0.98$. Con $theta$ integra uno, como corresponde. La estimación con distancia euclídea también integra uno sobre la esfera, porque el elemento de área de $S^2$, escrito en función de la cuerda, coincide con el del plano.
+// TODO autor: la explicación de la masa de la euclídea es una cuenta de una línea ($c = 2 sin(r slash 2)$, $c dif c = sin r dif r$) hecha por la IA; verificarla o quitarla.
+
+La tercera: con la distancia de Fermat y $alpha > 1$, lo que se estima está lejos de ser una densidad, con masas de $48$ y $1784$ en la mediana para $alpha = 2$ y $3$. Es lo esperable: la distancia de Fermat muestral no está en la escala de la geodésica, y la normalización $h^(-d_MM)$ no le corresponde. Funciona como un puntaje por clase, y como tal clasifica algo peor que la geodésica en este problema: la validación cruzada elige $alpha = 1$ en 38 de las 40 semillas, y fijar $alpha$ en $2$ o $3$ empeora el $R^2$ en todas. Con las tres clases sobre una misma variedad, bien muestreada y sin otra variedad a la que cruzar, la distancia de Fermat no tiene nada que aportar, en línea con lo observado en @resultados.
+
+El experimento no dice qué pasa en variedades de curvatura variable, ni con anchos de banda comparables a la curvatura, ni cuál sería la densidad de volumen que le corresponde a la distancia de Fermat; para esto último haría falta el tratamiento formal que se discute en @trabajo-futuro.
+
 // Dos fichas por página: márgenes verticales reducidos en todo el anexo.
 #set page(margin: (top: 0.7in, bottom: 0.7in))
 #heading(numbering: none, level: 1)[Anexo: Fichas de resultados por dataset] <anexo-fichas>

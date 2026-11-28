@@ -1,0 +1,8 @@
+estimador,r2,exactitud,exceso,masa
+regla de Bayes,0.779,0.912,0.0000,1.000
+"geodésica, con $theta$",0.756,0.907,0.0046,1.000
+"geodésica, $theta equiv 1$",0.756,0.907,0.0046,0.992
+euclídea (#kdc),0.757,0.907,0.0046,1.000
+Fermat (#fkdc),0.756,0.906,0.0047,1.000
+"Fermat, $alpha = 2$",0.708,0.892,0.0203,48
+"Fermat, $alpha = 3$",0.637,0.886,0.0225,1784
