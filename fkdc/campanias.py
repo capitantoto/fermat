@@ -76,9 +76,6 @@ conjuntos = {
     "fundacionales": ["tabpfn", "tabpfn_v2", "tabicl", "tabm"],
     "compendio_caro": ["isomap_kdc", "rf", "mlp"],
     "profundos": ["realmlp", "tabdpt"],
-    "oraculos": [
-        f"{base}_oraculo" for base in ("lr", "gnb", "kdc", "kn", "svc", "gbt")
-    ],
     # TabPFN Plus quedó fuera de toda comparación (decisión del autor)
     "api": ["tabpfn_api"],
     # Clásicos sin redes preentrenadas que se acercan a TabPFN (`fkdc.clasicos`)
@@ -432,8 +429,6 @@ def hacer_configuraciones(c: Campania, clasificadores=None, dir_configs=None) ->
     escritas = 0
     for nombre in clasificadores or c.todos:
         for t in lista:
-            if not registro.aplica(nombre, t.variante):
-                continue
             n_muestras, n_atributos = formas[t.variante]
             estimador, grilla, puntuacion = registro.preparar(
                 nombre,
@@ -733,7 +728,7 @@ def describir(
     print(f"- {len(c.variantes)} variantes, {len(lista)} tareas por clasificador")
     for nombre_clf in c.todos:
         e = registro.entrada(nombre_clf)
-        n = sum(registro.aplica(nombre_clf, t.variante) for t in lista)
+        n = len(lista)
         rol = "extra" if nombre_clf in c.extras else "crítico"
         print(f"- {nombre_clf} ({e.grupo}, {e.carril}, {rol}): {n} tareas")
 

@@ -1,23 +1,15 @@
 """
 Ilustraciones de la primera parte de la defensa.
 
-- `cajita-d{1,2,3}.svg`: un segmento, un cuadrado y un cubo de lado 1 con la cajita
-  centrada de lado h resaltada, para la maldición de la dimensionalidad.
-- `paseos-espirales-{euclidea,fermat}.svg`: cien paseos al azar sobre el grafo completo
-  de `espirales_lo`, desde un mismo punto, saltando a cada observación con probabilidad
-  inversamente proporcional a su distancia. Cada salto de Fermat se dibuja por su
-  camino mínimo. El euclídeo cambia de brazo seguido; el de Fermat, casi nunca.
+- `paseos-espirales-{euclidea,fermat}-NNN.png`: cien paseos al azar sobre el grafo
+  completo de `espirales_lo`, desde un mismo punto, saltando a cada observación con
+  probabilidad inversamente proporcional a su distancia. Cada salto de Fermat se dibuja
+  por su camino mínimo, con un cuadro por cantidad de pasos (0, 10, 30 y 100). El
+  euclídeo cambia de brazo seguido; el de Fermat, casi nunca.
 - `resumen-{fkdc,fkn}.svg`: en los 20 datasets de la tesis, si el clasificador es
   mejor, igual o peor que su versión euclídea y que el mejor de los demás. Como en las
   tablas resumen de la tesis, A es peor que B si la mediana de A queda por debajo del
   primer cuartil de B; diferencias de medianas menores a `tolerancia` son empates.
-- `anim/vecindario-espirales-NN.svg`: cuadros de una animación que `docs/defensa.typ`
-  recorre uno por clic. Los k vecinos más cercanos de un mismo punto, según la
-  distancia euclídea y según la de Fermat muestral, para k creciente. La euclídea
-  cruza a la otra espiral; la de Fermat sigue el brazo.
-- `densidades-espirales.svg`: la densidad estimada de cada clase y su solapamiento
-  sobre una muestra nueva, con la distancia euclídea y con la de Fermat, cada una
-  con su ancho de banda elegido por validación cruzada.
 
 Todo se escribe en `docs/img/defensa/`. Uso, desde la raíz del repositorio:
     uv run python scripts/ilustraciones_defensa.py
@@ -33,11 +25,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy.sparse.csgraph import shortest_path  # noqa: E402
-from sklearn.model_selection import GridSearchCV  # noqa: E402
 
 from fkdc import config, dir_raiz  # noqa: E402
 from fkdc.datasets import hacer_espirales  # noqa: E402
-from fkdc.fermat import KDClassifier, euclidean  # noqa: E402
+from fkdc.fermat import euclidean  # noqa: E402
 
 logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO
@@ -53,111 +44,6 @@ tinta, regla = "#1b1f23", "#d9dcdf"
 colores_clase = ["#2c7bb6", "#d7191c"]
 
 
-def caminos_fermat(X, origen, alfa):
-    """Distancias de Fermat muestrales desde `origen` y sus predecesores."""
-    adyacencias = euclidean(X) ** alfa
-    return shortest_path(
-        adyacencias, directed=False, indices=origen, return_predecessors=True
-    )
-
-
-def panel(ax, X, y, origen, orden, k, titulo, predecesores=None):
-    """Dibuja los k vecinos de `origen`; con predecesores, también sus caminos."""
-    cercanos = orden[1 : k + 1]
-    ax.scatter(*X.T, c=[colores_clase[c] for c in y], s=10, alpha=0.18, lw=0)
-    if predecesores is not None:
-        for j in cercanos:
-            while predecesores[j] >= 0:
-                i = predecesores[j]
-                ax.plot(*X[[i, j]].T, color=tinta, lw=0.8, alpha=0.5, zorder=2)
-                j = i
-    ax.scatter(
-        *X[cercanos].T,
-        c=[colores_clase[c] for c in y[cercanos]],
-        s=28,
-        edgecolors=tinta,
-        linewidths=0.6,
-        zorder=3,
-    )
-    ax.scatter(*X[origen], marker="*", s=260, c="gold", edgecolors=tinta, zorder=4)
-    intrusos = int((y[cercanos] != y[origen]).sum())
-    ax.set_title(f"{titulo}: {k} vecinos, {intrusos} de la otra espiral", fontsize=12)
-    ax.set_aspect("equal")
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for borde in ax.spines.values():
-        borde.set_color(regla)
-
-
-def vecindario_espirales():
-    # Los parámetros de `espirales_lo` en la tesis
-    X, y = hacer_espirales(n_samples=config.n_muestras, noise=0.1, random_state=semilla)
-    radios = np.linalg.norm(X, axis=1)
-    # Un punto a media altura del brazo, donde las espirales están más cerca
-    candidatos = np.flatnonzero(y == 0)
-    origen = candidatos[np.argmin(np.abs(radios[candidatos] - np.median(radios)))]
-    orden_euclideo = np.argsort(euclidean(X)[origen])
-    distancias, predecesores = caminos_fermat(X, origen, alfa_fermat)
-    orden_fermat = np.argsort(distancias)
-    dir_anim.mkdir(parents=True, exist_ok=True)
-    for cuadro, k in enumerate(vecinos):
-        fig, (izq, der) = plt.subplots(1, 2, figsize=(11, 5.4))
-        panel(izq, X, y, origen, orden_euclideo, k, "Euclídea")
-        panel(der, X, y, origen, orden_fermat, k, "Fermat", predecesores)
-        fig.tight_layout()
-        ruta = dir_anim / f"vecindario-espirales-{cuadro:02d}.svg"
-        fig.savefig(ruta, bbox_inches="tight")
-        plt.close(fig)
-        logger.info("Escrito %s", ruta.relative_to(dir_raiz))
-
-
-def densidades_espirales():
-    """Densidad de cada clase y su solapamiento, euclídea contra Fermat.
-
-    Las densidades se evalúan sobre una muestra nueva, es decir, sobre la variedad.
-    La validación cruzada de Fermat tiene dos modos: uno de casi un vecino (h ~ 1e-3),
-    que en el plano es un manto de agujas, y uno suave (h ~ 1e-1); la grilla se limita
-    al suave, que es el que ilustra la idea.
-    """
-    # Entrenamiento y evaluación de `espirales_lo`: 400 puntos cada una
-    X, y = hacer_espirales(n_samples=400, noise=0.1, random_state=semilla)
-    X_eval, _ = hacer_espirales(n_samples=400, noise=0.1, random_state=semilla + 1)
-    candidatos = {
-        "Euclídea": (KDClassifier(metric="euclidea_exacta"), np.logspace(-2, 0, 17)),
-        "Fermat": (KDClassifier(metric="fermat", alpha=2), np.logspace(-1.5, -0.5, 9)),
-    }
-    fig, ejes = plt.subplots(2, 3, figsize=(13, 8.4))
-    for fila, (nombre, (clf, anchos)) in enumerate(candidatos.items()):
-        busqueda = GridSearchCV(
-            clf, {"bandwidth": anchos}, scoring="neg_log_loss", cv=5
-        ).fit(X, y)
-        logger.info("%s: %s", nombre, busqueda.best_params_)
-        logdens = [m.score_samples(X_eval) for m in busqueda.best_estimator_.models_]
-        # Escala logarítmica relativa al máximo, con piso en e^-10
-        relativas = [np.maximum(ld - ld.max(), -10) for ld in logdens]
-        # Solapamiento: cociente entre la menor y la mayor densidad, en [0, 1]
-        solapamiento = np.exp(-np.abs(logdens[0] - logdens[1]))
-        paneles = [
-            (relativas[0], "Blues", "densidad de la clase 0"),
-            (relativas[1], "Reds", "densidad de la clase 1"),
-            (solapamiento, "Purples", f"solapamiento medio {solapamiento.mean():.2f}"),
-        ]
-        for ax, (z, cmap, titulo) in zip(ejes[fila], paneles, strict=True):
-            orden = np.argsort(z)  # los valores altos, encima
-            ax.scatter(*X_eval[orden].T, c=z[orden], cmap=cmap, s=16, lw=0)
-            ax.set_title(f"{nombre}: {titulo}", fontsize=13, color=tinta)
-            ax.set_aspect("equal")
-            ax.set_xticks([])
-            ax.set_yticks([])
-            for borde in ax.spines.values():
-                borde.set_color(regla)
-    fig.tight_layout()
-    ruta = dir_img / "densidades-espirales.svg"
-    fig.savefig(ruta, bbox_inches="tight")
-    plt.close(fig)
-    logger.info("Escrito %s", ruta.relative_to(dir_raiz))
-
-
 def guardar(fig, nombre):
     ruta = dir_img / nombre
     fig.savefig(ruta, bbox_inches="tight", transparent=True)
@@ -165,63 +51,12 @@ def guardar(fig, nombre):
     logger.info("Escrito %s", ruta.relative_to(dir_raiz))
 
 
-def cajitas(h=0.5):
-    """La cajita de lado h dentro de la de lado 1, en una, dos y tres dimensiones."""
-    resalte, contorno = "#e66101", tinta
-    fig, ax = plt.subplots(figsize=(4, 4))
-    ax.plot([0, 1], [0, 0], color=contorno, lw=3, solid_capstyle="butt")
-    ax.plot(
-        [(1 - h) / 2, (1 + h) / 2], [0, 0], color=resalte, lw=9, solid_capstyle="butt"
-    )
-    ax.set_xlim(-0.05, 1.05)
-    ax.set_ylim(-0.5, 0.5)
-    ax.set_axis_off()
-    guardar(fig, "cajita-d1.svg")
+def paseos_espirales(paseos=100, cuadros=(0, 10, 30, 100), alfa=4):
+    """Paseos al azar con saltos de probabilidad proporcional a 1 / distancia.
 
-    fig, ax = plt.subplots(figsize=(4, 4))
-    ax.add_patch(plt.Rectangle((0, 0), 1, 1, fill=False, ec=contorno, lw=2))
-    ax.add_patch(plt.Rectangle(((1 - h) / 2,) * 2, h, h, fc=resalte, ec=resalte))
-    ax.set_xlim(-0.05, 1.05)
-    ax.set_ylim(-0.05, 1.05)
-    ax.set_aspect("equal")
-    ax.set_axis_off()
-    guardar(fig, "cajita-d2.svg")
-
-    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-
-    def caras(lo, hi):
-        v = np.array([[x, y, z] for x in (lo, hi) for y in (lo, hi) for z in (lo, hi)])
-        indices = [
-            [0, 1, 3, 2],
-            [4, 5, 7, 6],
-            [0, 1, 5, 4],
-            [2, 3, 7, 6],
-            [0, 2, 6, 4],
-            [1, 3, 7, 5],
-        ]
-        return [v[i] for i in indices]
-
-    fig = plt.figure(figsize=(4, 4))
-    ax = fig.add_subplot(projection="3d")
-    ax.add_collection3d(
-        Poly3DCollection(
-            caras((1 - h) / 2, (1 + h) / 2), fc=resalte, ec=tinta, lw=0.5, alpha=0.95
-        )
-    )
-    ax.add_collection3d(
-        Poly3DCollection(caras(0, 1), fc=(0.6, 0.6, 0.6, 0.08), ec=contorno, lw=1.2)
-    )
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.set_zlim(0, 1)
-    ax.set_box_aspect((1, 1, 1))
-    ax.view_init(elev=22, azim=-58)
-    ax.set_axis_off()
-    guardar(fig, "cajita-d3.svg")
-
-
-def paseos_espirales(paseos=100, pasos=15, alfa=4):
-    """Paseos al azar con saltos de probabilidad proporcional a 1 / distancia."""
+    Un cuadro por cantidad de pasos en `cuadros`, para recorrerlos uno por clic: el
+    primero, sin paseos, muestra solo las espirales.
+    """
     X, y = hacer_espirales(n_samples=config.n_muestras, noise=0.1, random_state=semilla)
     radios = np.linalg.norm(X, axis=1)
     candidatos = np.flatnonzero(y == 0)
@@ -230,33 +65,45 @@ def paseos_espirales(paseos=100, pasos=15, alfa=4):
     fermat, predecesores = shortest_path(
         euclidea**alfa, directed=False, return_predecessors=True
     )
+    pasos = max(cuadros)
     for nombre, distancias in [("euclidea", euclidea), ("fermat", fermat)]:
         pesos = np.divide(
             1, distancias, out=np.zeros_like(distancias), where=distancias > 0
         )
         transicion = pesos / pesos.sum(1, keepdims=True)
         rng = np.random.default_rng(semilla)
-        fig, ax = plt.subplots(figsize=(6, 6))
-        ax.scatter(*X.T, c=[colores_clase[c] for c in y], s=10, alpha=0.35, lw=0)
-        cambios = 0
-        for _ in range(paseos):
-            i = origen
-            for _ in range(pasos):
-                j = rng.choice(len(X), p=transicion[i])
-                cambios += y[j] != y[i]
-                tramo = [j]
-                if nombre == "fermat":
-                    while tramo[-1] != i:
-                        tramo.append(predecesores[i, tramo[-1]])
-                else:
-                    tramo.append(i)
-                ax.plot(*X[tramo].T, color=tinta, lw=0.6, alpha=0.06, zorder=2)
-                i = j
-        ax.scatter(*X[origen], marker="*", s=320, c="gold", edgecolors=tinta, zorder=4)
-        logger.info("%s: %.1f cambios de brazo por paseo", nombre, cambios / paseos)
-        ax.set_aspect("equal")
-        ax.set_axis_off()
-        guardar(fig, f"paseos-espirales-{nombre}.svg")
+        trayectorias = np.empty((paseos, pasos + 1), dtype=int)
+        trayectorias[:, 0] = origen
+        for paseo in range(paseos):
+            for paso in range(pasos):
+                i = trayectorias[paseo, paso]
+                trayectorias[paseo, paso + 1] = rng.choice(len(X), p=transicion[i])
+        for cuadro in cuadros:
+            fig, ax = plt.subplots(figsize=(6, 6))
+            ax.scatter(*X.T, c=[colores_clase[c] for c in y], s=10, alpha=0.35, lw=0)
+            for paseo in trayectorias[:, : cuadro + 1]:
+                for i, j in zip(paseo[:-1], paseo[1:], strict=True):
+                    tramo = [j]
+                    if nombre == "fermat":
+                        while tramo[-1] != i:
+                            tramo.append(predecesores[i, tramo[-1]])
+                    else:
+                        tramo.append(i)
+                    ax.plot(*X[tramo].T, color=tinta, lw=0.6, alpha=0.06, zorder=2)
+            ax.scatter(
+                *X[origen], marker="*", s=320, c="gold", edgecolors=tinta, zorder=4
+            )
+            recorridas = trayectorias[:, : cuadro + 1]
+            cambios = (y[recorridas[:, 1:]] != y[recorridas[:, :-1]]).sum() / paseos
+            logger.info(
+                "%s, %d pasos: %.1f cambios de brazo por paseo", nombre, cuadro, cambios
+            )
+            ax.set_aspect("equal")
+            ax.set_axis_off()
+            ruta = dir_img / f"paseos-espirales-{nombre}-{cuadro:03d}.png"
+            fig.savefig(ruta, bbox_inches="tight", transparent=True, dpi=150)
+            plt.close(fig)
+            logger.info("Escrito %s", ruta.relative_to(dir_raiz))
 
 
 crudas_tesis = [
@@ -333,9 +180,6 @@ def resumen(clf, par):
 
 
 ilustraciones = {
-    "vecindario": lambda: vecindario_espirales(),
-    "densidades": lambda: densidades_espirales(),
-    "cajitas": lambda: cajitas(),
     "paseos": lambda: paseos_espirales(),
     "resumen": lambda: (resumen("fkdc", "kdc"), resumen("fkn", "kn")),
 }
