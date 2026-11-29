@@ -3,7 +3,7 @@ Lic. Gonzalo Barrera Borla
 
 Dir.: Dr. Pablo Groisman
 
-Tesis en progreso para la Maestría en Estadística Matemática, IC, FCEN-UBA 2022, ningún derecho reservado
+Tesis para la Maestría en Estadística Matemática, IC, FCEN-UBA 2026, ningún derecho reservado
 
 
 ## Biblioteca
