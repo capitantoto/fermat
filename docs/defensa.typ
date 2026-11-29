@@ -2,12 +2,15 @@
 
 #import themes.metropolis: *
 
-// Con `--input guion=si`, cada diapo lleva al costado el texto para decir (las notas `#speaker-note`)
+// Opciones de compilación (`typst compile --font-path docs/fonts docs/defensa.typ`, más):
+// - `--input pausas=si`: una página por cada paso de las diapos que se van descubriendo, como se presentó. Sin esto, una página por diapo, en su estado final.
+// - `--input guion=si`: cada diapo lleva al costado el texto para decir (las notas `#speaker-note`).
+#let con-pausas = sys.inputs.at("pausas", default: "no") == "si"
 #let con-guion = sys.inputs.at("guion", default: "no") == "si"
 #show: metropolis-theme.with(
   aspect-ratio: "16-9",
   footer: [Defensa de tesis · Maestría en Estadística Matemática · FCEN-UBA],
-  config-common(show-notes-on-second-screen: if con-guion { right } else { none }),
+  config-common(handout: not con-pausas, show-notes-on-second-screen: if con-guion { right } else { none }),
 )
 #show link: set text(blue)
 #set text(font: "Fira Sans", weight: "light", size: 22pt, lang: "es")
