@@ -14,7 +14,6 @@ dispositivo es el argumento `dispositivo` de cada fábrica o, si es `None`, la
 variable de entorno `FKDC_DISPOSITIVO`; "auto" (el valor por omisión) elige MPS si
 está disponible y, si no, CPU.
 
-El barrido sobre las tareas de la tesis está en `scripts/profundos.py`.
 """
 
 import os
