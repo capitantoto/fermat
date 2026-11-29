@@ -2,7 +2,7 @@
 
 #import themes.metropolis: *
 
-// Con `--input pausas=si` sale una página por cada paso de las diapos que se van descubriendo, como se presentó (`typst compile --font-path docs/fonts --input pausas=si docs/defensa.typ`). Sin esa opción, una página por diapo, en su estado final.
+// Con `--input pausas=si` sale una página por cada paso de las diapos que se van descubriendo, como se presentó (`typst compile --font-path docs/fonts --input pausas=si docs/defensa.typ docs/defensa-pausas.pdf`). Sin esa opción, una página por diapo, en su estado final (`docs/defensa.pdf`).
 #let con-pausas = sys.inputs.at("pausas", default: "no") == "si"
 #show: metropolis-theme.with(
   aspect-ratio: "16-9",
