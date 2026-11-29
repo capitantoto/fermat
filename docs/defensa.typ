@@ -561,9 +561,10 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 
-#grid(columns: (58%, 42%), column-gutter: 1em,
-  align(center, image("img/defensa/fkdc-kdc-crudo-templado.svg", height: 68%)),
+#grid(columns: (66%, 34%), column-gutter: 0.8em,
+  align(center + horizon, image("img/defensa/fkdc-kdc-crudo-templado.svg", width: 100%)),
   align(horizon)[
+    #set text(size: 17pt)
     Diferencia de $R^2$ entre #fkdc y #kdc, semilla a semilla, con IC del 95 %: lleno, crudo; vacío, _templado_, con cada clasificador recalibrado por temperatura.
 
     #pause
@@ -578,9 +579,10 @@ $ hat(Pr)(G = i | X = x) = (hat(pi)_i hat(f)_i (x)) / (sum_k hat(pi)_k hat(f)_k 
 
 
 
-#grid(columns: (58%, 42%), column-gutter: 1em,
-  align(center, image("img/defensa/mapa-tabpfn.svg", height: 68%)),
+#grid(columns: (66%, 34%), column-gutter: 0.8em,
+  align(center + horizon, image("img/defensa/mapa-tabpfn.svg", width: 100%)),
   align(horizon)[
+    #set text(size: 17pt)
     #only(1)[Mediana de $R^2$ en 100 semillas para cuatro clasificadores: #fkdc, #kdc con un ancho por variable, un _superlearner_ de 14 clasificadores clásicos, y TabPFN, una red preentrenada con millones de tablas simuladas.]
     #only("2-")[#fkdc nunca supera a TabPFN, pero queda cerca, salvo con 12 dimensiones de ruido.
 
