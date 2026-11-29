@@ -98,7 +98,7 @@ def fkdc_kdc_crudo_templado(pares):
             )
     tabla = pd.DataFrame(filas)
     tabla.to_csv(dir_data / "fkdc-kdc-crudo-templado.csv", index=False)
-    fig, ax = plt.subplots(figsize=(7.6, 6.4))
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
     ys = np.arange(len(crudas_tesis))[::-1]
     for desplazo, metrica, relleno, nombre in (
         (0.17, "r2", True, "R² crudo"),
@@ -150,7 +150,7 @@ def mapa_tabpfn(techo=0.99995):
     tabla = medianas.pivot(index="variante", columns="clf", values="mediana").reindex(
         crudas_tesis
     )
-    fig, ax = plt.subplots(figsize=(7.6, 6.4))
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
     ys = np.arange(len(crudas_tesis))[::-1]
     for y, (_, fila) in zip(ys, tabla.iterrows(), strict=True):
         presentes = fila.dropna()
