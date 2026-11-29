@@ -22,7 +22,7 @@ En los datasets de datos fijos (anteojos, iris, vino, pinguinos, digitos y sus
 `_std`) cada semilla es otra partición de los mismos datos: los resultados están
 correlacionados y los p-valores salen optimistas. Se marcan como tales.
 
-Escribe `{dir}/wilcoxon/resultados.json` (insumo de la página) y `pares.csv`.
+Escribe `{dir}/wilcoxon/resultados.json` y `pares.csv`.
 
 Uso, desde la raíz del repositorio:
     .venv/bin/python scripts/wilcoxon.py heroica
@@ -31,7 +31,6 @@ Uso, desde la raíz del repositorio:
 import json
 import logging
 import time
-from pathlib import Path
 from typing import Annotated
 
 import numpy as np
@@ -237,85 +236,7 @@ def main(
     )
     temporal.rename(ruta_json)
     pd.DataFrame(filas_csv).to_csv(salida_dir / "pares.csv", index=False)
-    escribir_pagina(resultado, salida_dir / "index.html")
-    logger.info(
-        "Escribió %s, pares.csv e index.html en %.0f s", ruta_json, time.time() - t0
-    )
-
-
-def _sig(x) -> float | None:
-    """Tres cifras significativas; None para faltantes (JSON no admite NaN)."""
-    if x is None or (isinstance(x, float) and np.isnan(x)):
-        return None
-    return float(f"{x:.3g}")
-
-
-def datos_pagina(resultado: dict) -> dict:
-    """Versión compacta de los resultados para incrustar en la página."""
-    clfs = [x["id"] for x in resultado["clasificadores"]]
-    indice = {clf: i for i, clf in enumerate(clfs)}
-    variantes = [v["id"] for v in resultado["variantes"]]
-
-    def fila_par(p):
-        bayes = [p.get(k) for k in ("bayes_b", "bayes_rope", "bayes_a")]
-        return [
-            indice[p["a"]],
-            indice[p["b"]],
-            _sig(p["p"]),
-            _sig(p.get("holm_tesis")),
-            _sig(p["holm_ampliado"]),
-            round(p["hl"], 4),
-            round(p["hl_bajo"], 4),
-            round(p["hl_alto"], 4),
-            p["gana_a"],
-            p["gana_b"],
-            p["empates"],
-            *[None if x is None else round(x, 3) for x in bayes],
-        ]
-
-    return {
-        "meta": resultado["meta"],
-        "clasificadores": resultado["clasificadores"],
-        "conjuntos": {
-            k: [indice[c] for c in v] for k, v in resultado["conjuntos"].items()
-        },
-        "metricas": resultado["metricas"],
-        "variantes": resultado["variantes"],
-        "valores": {
-            m: [
-                [
-                    [None if x is None else round(x, 3) for x in por_var[v][c]]
-                    for c in clfs
-                ]
-                for v in variantes
-            ]
-            for m, por_var in resultado["valores"].items()
-        },
-        "friedman": {
-            m: {
-                k: [[f[v]["chi2"], _sig(f[v]["p"])] for v in variantes]
-                for k, f in por_conjunto.items()
-            }
-            for m, por_conjunto in resultado["friedman"].items()
-        },
-        "pares": {
-            m: [[fila_par(p) for p in por_var[v]] for v in variantes]
-            for m, por_var in resultado["pares"].items()
-        },
-    }
-
-
-def escribir_pagina(resultado: dict, destino: Path) -> Path:
-    """Incrusta los datos en la plantilla `scripts/wilcoxon.html`."""
-    plantilla = (Path(__file__).parent / "wilcoxon.html").read_text(encoding="utf-8")
-    datos = json.dumps(
-        datos_pagina(resultado), ensure_ascii=False, separators=(",", ":")
-    )
-    pagina = plantilla.replace("/*__DATOS__*/null", datos.replace("</", "<\\/"))
-    temporal = destino.with_name(f".{destino.name}.tmp")
-    temporal.write_text(pagina, encoding="utf-8")
-    temporal.rename(destino)
-    return destino
+    logger.info("Escribió %s y pares.csv en %.0f s", ruta_json, time.time() - t0)
 
 
 if __name__ == "__main__":

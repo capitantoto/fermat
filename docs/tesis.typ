@@ -29,7 +29,6 @@
 #let gbt = `GBT`
 // clasificador genérico
 #let clf = $op(hat(G))$
-// REPLICA: 25 → 100 repeticiones por dataset y clasificador (réplica de 100 semillas).
 #let reps = 100
 
 
@@ -320,7 +319,6 @@ e Instituto de Cálculo, Facultad de Ciencias Exactas y Naturales, UBA
 // Resumen en castellano
 #align(center)[#text(size: 14pt, weight: "bold")[Resumen]]
 
-// REPLICA: «mejoras en R² en datasets de alta curvatura y poca separación» → mejora de f-KN; las ventajas de f-KDC se explican por la regla de selección.
 En altas dimensiones, la distancia natural del espacio en que se registran las observaciones de un elemento aleatorio --- típicamente la distancia euclídea en $RR^d$ --- no distingue adecuadamente entre elementos en la vecindad local de una observación y otros más alejados, lo cual dificulta enormemente cualquier tarea de clasificación basada en distancias. Según la "hipótesis de la variedad", los elementos aleatorios bajo estudio podrían posarse sobre una variedad de dimensión intrínseca potencialmente mucho menor que la ambiente --- la del soporte de registro ---, y en tal contexto sería posible aprender una distancia de los datos que conserve utilidad en alta dimensión. Habiendo analizado la genealogía y los fundamentos teóricos del aprendizaje de distancias, proponemos un clasificador basado en densidad por núcleos para elementos aleatorios definidos en variedades riemannianas compactas, sin frontera y _a priori_ desconocidas, utilizando la distancia de Fermat aprendida de los datos disponibles, y aplicamos la misma distancia al clasificador de $k$ vecinos más cercanos. El estudio sistemático de estas construcciones revela que los clasificadores basados en densidad son competitivos frente a métodos del estado del arte, sin que ninguno domine con claridad. En variedades muy curvas o ralamente muestreadas, el clasificador de $k$ vecinos con distancia de Fermat mejora sobre su par euclídeo, porque puede agrandar el vecindario sin cruzar a otra variedad; en el clasificador por núcleos, en cambio, las ventajas sobre la versión euclídea se explican por la interacción entre la regla de selección de hiperparámetros y el espacio de búsqueda ampliado. En escenarios bien muestreados, donde la ventana del clasificador es pequeña y define un vecindario dentro del radio de inyectividad de la variedad, la distancia de Fermat no se diferencia de la euclídea y el beneficio es casi nulo. Por último, la distancia de Fermat es tan sensible a la escala de los atributos como la euclídea: en datasets con unidades heterogéneas, estandarizar es indispensable para que los clasificadores basados en distancias sean competitivos.
 #v(0.5em)
 
@@ -339,7 +337,6 @@ En altas dimensiones, la distancia natural del espacio en que se registran las o
 #align(center)[#text(size: 14pt, weight: "bold")[Abstract]]
 #v(0.5em)
 
-// REPLICA: «mejoras en R² en datasets de alta curvatura y poca separación» → mejora de f-KN; las ventajas de f-KDC se explican por la regla de selección.
 In high dimensions, the natural distance of the space in which the observations of a random element are recorded --- typically the Euclidean distance in $RR^d$ --- does not adequately tell apart the elements in the local neighbourhood of an observation from those farther away, which severely hinders any distance-based classification task. According to the "manifold hypothesis", the random elements under study may lie on a manifold of intrinsic dimension potentially much lower than the ambient one --- that of the recording support ---, and in that setting it should be possible to learn from the data a distance that remains useful in high dimension. Having analysed the genealogy and the theoretical foundations of distance learning, we propose a kernel density classifier for random elements defined on compact, boundaryless and a priori unknown Riemannian manifolds, using the Fermat distance learned from the available data, and apply the same distance to the $k$-nearest-neighbours classifier. A systematic study of these constructions shows that density-based classifiers are competitive with state-of-the-art methods, with none of them clearly dominating. On strongly curved or sparsely sampled manifolds, the $k$-nearest-neighbours classifier with the Fermat distance improves on its Euclidean counterpart, because it can enlarge the neighbourhood without crossing over to another manifold; for the kernel classifier, in contrast, the advantages over the Euclidean version are explained by the interaction between the hyperparameter selection rule and the enlarged search space. In well-sampled scenarios, where the classifier's bandwidth is small and defines a neighbourhood within the injectivity radius of the manifold, the Fermat distance is indistinguishable from the Euclidean one and the benefit is close to nil. Finally, the Fermat distance is just as sensitive to the scale of the attributes as the Euclidean one: on datasets with heterogeneous units, standardisation is essential for distance-based classifiers to remain competitive.
 #v(0.5em)
 
@@ -1495,13 +1492,11 @@ Al estimar densidades con distancia de Fermat en una variedad, la elección del 
 
 Sin embargo, #cite(<hallBandwidthChoiceNonparametric2005>, form: "prose") muestran que el $h$ óptimo para la estimación de densidad no es necesariamente el óptimo para clasificación: la tarea de clasificar no requiere estimar bien la densidad en todo el soporte, sino distinguir bien _en las fronteras_ entre clases. Teniendo esto en cuenta y para simplificar la configuración, parametrizamos #fkdc con un único $h$ y $alpha$ globales #footnote[Y #kdc con un único $h$, elegido sobre una grilla mucho más fina que la de #fkdc.]. La búsqueda de simplicidad en la configuración no es un deseo, es una necesidad: la elección de hiperparámetros óptimos por validación cruzada en una grilla requiere entrenar el mismo clasificador en una cantidad de configuraciones que crece exponencialmente con la cantidad de hiperparámetros, lo cual prohíbe configuraciones mucho más complejas que unos pocos parámetros.
 
-// REPLICA: párrafo nuevo (observación del jurado sobre clases desbalanceadas). Sin cifras propias: la afirmación de que la regla se inclina hacia la clase mayor se apoya en el contraste de la «Nota para el autor» de docs/respuesta-jurado.typ.
 Un $h$ común a todas las clases tiene una consecuencia que conviene explicitar. Como la distancia de cada clase se calcula sobre su propia muestra, y según el @convergencia-sfd la distancia muestral de Fermat escala como $N_i^(-beta)$, las observaciones de una clase numerosa quedan más cerca de $x_0$ que las de una clase chica, y con un mismo $h$ la clase numerosa recibe, en los hechos, una ventana más ancha. Con clases desbalanceadas y $alpha > 1$, la regla se inclina entonces hacia la clase más numerosa; con $alpha = 1$ el efecto desaparece, porque la distancia es la euclídea. En los dos datasets desbalanceados que estudiamos, `pinguinos` y `vino`, la validación cruzada eligió $alpha = 1$ en todas las semillas sobre los atributos crudos y en 198 de 200 sobre los estandarizados, de modo que los resultados que informamos no se ven afectados. La corrección natural, reescalar la distancia de cada clase por $N_i^beta$, exige conocer o estimar la dimensión intrínseca $d_MM$, y la dejamos como trabajo futuro.
 
 == Omisión de la densidad de volumen <omision-theta>
 
 El estimador de @kde-variedad incluye un factor $1 slash theta_(X_i) (p)$ que #kdc y #fkdc omiten: es decir, tomamos $theta equiv 1$.
-// DEFENSA (Rodríguez, «¿lo que calculan es una densidad?»): dos oraciones nuevas, propuestas por la IA a partir de la observación del jurado.
 Como se nos señaló en la defensa de esta tesis, sin ese factor --- que en #fkdc debería ser además la densidad de volumen correspondiente a la distancia de Fermat, y no a la de #MM --- lo que calculamos no es en rigor una densidad: nada garantiza que integre uno sobre la variedad. Lo usamos como un puntaje por clase, y para clasificar solo importan los cocientes entre los puntajes de las distintas clases.
  Sin conocer #MM no hay forma de evaluar $theta$, como se discutió en @vol-dens y sus observaciones. Lo único que sabemos de $theta$ es lo que allí se dijo: vale exactamente $1$ en variedades planas, vale $1$ en el propio punto $p$ y tiende a $1$ a medida que $q$ se acerca a $p$. Como el núcleo solo pesa observaciones a distancia comparable a $h$, y la construcción de #cite(<pelletierKernelDensityEstimation2005>, form: "prose") exige $h < "iny" MM$, el factor omitido es cercano a $1$ justamente en la región que importa, y tanto más cuanto menor sea $h$ respecto de la curvatura de #MM. Para clasificación, conjeturamos #footnote[Siguiendo un argumento _alla_ #cite(<hallBandwidthChoiceNonparametric2005>, form: "prose").] que el efecto podría ser todavía menor, porque el mismo factor afecta a todas las clases alrededor de $p$ y en buena medida se cancela en el cociente de la regla de Bayes. Es un supuesto que no verificamos, que falla en variedades muy curvas respecto de $h$, y que retomamos como debilidad en @trabajo-futuro. Por ahora diremos que no es necesariamente un callejón sin salida: en variedades conocidas podemos calcularlo explícitamente @henryKernelDensityEstimation2009, y en variedades desconocidas podríamos estimar su efecto. #cite(<besseManifoldsAllWhose1978>, form: "prose", supplement: [§6.3]) expresa $theta$ mediante campos de Jacobi a lo largo de las geodésicas que irradian de $p$ --- es decir, en función de cómo se separan o se juntan las geodésicas vecinas; esa información local es del mismo tipo que la que captura el análisis de componentes principales alrededor de cada observación de #cite(<vincentManifoldParzenWindows2002>, form:"prose"): cómo cambia el espacio tangente estimado de una observación a sus vecinas.
 
@@ -1582,7 +1577,6 @@ La especificación completa de un clasificador incluye, además de un dataset de
 
 En una ronda "exploratoria" de Tareas, se identificó en qué escala estaban aproximadamente los hiperparámetros óptimos para cada algoritmo y dataset. Para la corrida "principal" de los experimentos, se definió una única grilla por clasificador, para todos los datasets, cubriendo el rango descubierto para cada hiperparámetro y suficientes puntos como para ser significativa a lo largo #footnote[Las grillas están en `fkdc/config.py`, salvo la de #kdc, que está en `fkdc/campanias.py`. Cantidad de configuraciones evaluadas por clasificador: #fkdc, $13 times 45 = 585$ ($alpha$ y $h$); #fkn, $13 times 2 times k$, con $k$ entre 12 y 19 valores de vecinos según el tamaño del dataset ($alpha$, ponderación y vecinos); #kdc, 133 ($h$); #svc, $61 times 2 = 122$ ($C$ y la regla para $gamma$, con núcleo RBF); #gnb, 40; #logr, 36; #kn, $2 times k$; #gbt, $3 times 4 = 12$ (tasa de aprendizaje y profundidad máxima). Los clasificadores de referencia recibieron, por lo tanto, un presupuesto de búsqueda menor que los de la familia de núcleos.]. #footnote[De contar con más tiempo, hubiésemos preferido definir una grilla específica a cada dataset y estimador --- multiplicando el trabajo por 20 (datasets) ---, o usar una búsqueda bayesiana de hiperparámetros como la que ofrece #link("https://scikit-optimize.github.io/stable/auto_examples/sklearn-gridsearchcv-replacement.html")[`scikit-optimize`] --- complejizando el diseño experimental tal vez más de lo necesario.]
 
-// REPLICA: párrafo nuevo. KDC con la KDE euclídea exacta (no `KernelDensity`) y grilla de h de KDC que contiene a la de f-KDC.
 Dos detalles de implementación merecen mención. Primero, #kdc no usa `sklearn.neighbors.KernelDensity` sino la misma suma exacta de núcleos que #fkdc, sobre la matriz de distancias euclídeas (la clase `EuclideanKDE` de `fkdc/fermat.py`): el recorrido de árbol de `KernelDensity` devuelve log-densidades erróneas para puntos que caen dentro de la caja que envuelve a una clase pero lejos de todas sus observaciones #footnote[El _script_ `scripts/reproduce_sklearn_kde_bug.py` del repositorio reproduce el problema.], justamente el régimen de ventanas chicas. Con esta elección, #fkdc con $alpha = 1$ y #kdc con la misma ventana $h$ dan exactamente las mismas predicciones. Segundo, la grilla de #kdc, $h = 10^(-5 + k slash 12)$ con $k = 0, dots, 132$, contiene a la de #fkdc, que toma uno de cada tres de esos valores: toda ventana que #fkdc puede elegir con $alpha = 1$ también la puede elegir #kdc, y cualquier diferencia entre ambos con $alpha = 1$ se debe a la regla de selección de hiperparámetros, no a la grilla.
 
 === Estimación de la variabilidad en el rendimiento reportado
@@ -1622,7 +1616,6 @@ Al no conocer _a priori_ demasiado con respecto a la teoría de la distribución
 = Resultados <resultados>
 
 == In toto
-// REPLICA: 4800 → 19 200 tareas (16 000 + 3200).
 En total, ejecutamos 19 200 tareas: 16 000 producto de #reps repeticiones por dataset y clasificador sobre 20 datasets y 8 clasificadores diferentes, más 3200 sobre variantes estandarizadas de cuatro de esos datasets (@sensibilidad-escala). De los clasificadores ya se habló; los datasets --- cuyos nombres se estilan en fuente `monoespacio` --- se presentarán cuando nos aboquemos al análisis de cada uno.
 
 Designaremos por $cal(K) = {#fkdc, #kdc, #fkn, #kn}$ a la familia de estimadores basados en densidad por núcleos, sobre la que se concentra el análisis comparativo del capítulo. Entre los clasificadores blandos, la distancia de Fermat alcanzó el máximo $R^2$ mediano en 11 de los 20 datasets: 7 con #fkdc y 4 con #fkn, uno de estos (`helices_12`) empatado con #kn. En todo este recuento, un empate en la mediana --- a cuatro decimales, como en las tablas resumen --- se cuenta para cada clasificador que lo alcanza, así que los totales pueden superar los 20 datasets.
@@ -1673,7 +1666,6 @@ Para comenzar, consideramos el caso no trivial más sencillo con $d > d_MM$: $d=
 En una primera variación con "bajo ruido" (y sufijada "`_lo`") #footnote[En inglés, _low_ y _high_ --- baja y alta --- son casi homófonos de _lo_ y _hi_.], a las observaciones #XX sobre la variedad #MM se les añadió ruido blanco con un parámetro de escala $sigma$ según la distribución normal bivariada, $epsilon ~ cal(N)_2(0, sigma^2 bu(I))$. $sigma$ se ajustó a cada dataset para resultar "poco" relativo a la escala de los datos #footnote[La distribución normal multivariada no determina un radio finito para el tubo $B(MM, tau)$. En la práctica, con muestras relativamente pequeñas como las nuestras --- 400 observaciones por clase --- el tubo de radio $tau = 6 sigma$ deja afuera alguna observación con probabilidad del orden de $10^(-5)$.].
 $ sigma_"lunas" = 0.25 quad sigma_"circulos" = 0.08 quad sigma_"espirales" = 0.1. $
 
-// REPLICA: en circulos_lo el mejor R² mediano pasa a ser KDC (0.483 contra 0.481 de f-KDC).
 En los tres datasets, el resultado es muy similar: #fkdc es el estimador que mejor $R^2$ reporta en `lunas_lo` y `espirales_lo`, y en `circulos_lo` queda a dos milésimas de #kdc; en todos tiene una exactitud comparable a la del mejor para el dataset. En ninguno de los tres datasets #fkdc tiene una exactitud muy distinta a la de #kdc, pero saca ventaja en $R^2$ para `lunas_lo` y `espirales_lo`.
 
 Entre el resto de los algoritmos, los no paramétricos son competitivos: #kn, #fkn y #gbt, mientras que #gnb y #logr rinden mal pues las _fronteras de decisión_ que pueden representar no cortan bien a los datos.
@@ -1889,7 +1881,6 @@ Según la #link("https://dle.rae.es/ablaci%C3%B3n")[RAE], "ablación" proviene d
   ),
 ) <fig-17>
 
-// REPLICA: «dos muy malos resultados» → «algunos»; se agregan los recuentos de empates y victorias.
 Para #kn y #fkn, los resultados son exactamente iguales en la gran mayoría de las semillas de `lunas_lo` y `circulos_lo` (81 y 86 de 100); en `espirales_lo`, #fkn saca ventaja en 59 de las 100 semillas, pero también tiene algunos resultados muy malos, con $R^2$ cercano a $0$, que #kn evita.
 
 Para #fkdc, pareciera evidenciarse alguna ventaja para varias semillas en `lunas_lo` y `espirales_lo`, menos así para `circulos_lo`.
@@ -1974,7 +1965,6 @@ Veamos cómo se comparan los valores de $R^2$ que alcanza cada algoritmo en cada
 )
 En el panel izquierdo se observa una clara tendencia a mejorar ligeramente el $R^2$ a medida que disminuye el ancho de la ventana $h$ (en el rango en cuestión). En el panel derecho, para confirmar que la tendencia sucede _en cada repetición del experimento_, comparamos no los valores absolutos sino las diferencias relativas en $R^2, h$ entre #fkdc y #kdc apareando los resultados _para cada semilla_, y vemos que a mayor diferencia en el $h$ de #kdc por sobre #fkdc, peor es la caída en $R^2$.
 
-// REPLICA: grillas anidadas (133 h para KDC, 45 para f-KDC). Desaparece la nota de las grillas «ligeramente desalineadas»; «quizás a una validación cruzada aleatoriamente favorable» → la regla de parsimonia, confirmado con la selección ciega a α.
 Cabe aquí una crítica al diseño experimental: si #fkdc está tomando siempre $alpha =1$, ¿por qué #kdc no puede elegir el mismo $h$ que #fkdc y así equiparar su rendimiento? ¿Se exploró una grilla de hiperparámetros a propósito desfavorable para #kdc? Pues no, todo lo contrario: como en el entrenamiento de #fkdc se gastaron 13 veces más recursos evaluando 13 valores distintos de $alpha in {1, 1.25, dots, 3.75, 4}$, le permitimos a #kdc explorar el triple de valores de $h$ en el mismo rango $[10^(-5), 10^6]$ ($133$ contra $45$), y la grilla de #fkdc está contenida en la de #kdc. En el rango de interés, las grillas contaban con los valores redondeados a 3 decimales:
 $
   #fkdc: & [0.1, 0.178, 0.316, 0.562] \
@@ -2000,13 +1990,11 @@ $ sigma_"lunas" = 0.5 quad sigma_"circulos" = 0.2 quad sigma_"espirales" = 0.2. 
 
 En general, #fkdc y #fkn siguen siendo competitivos, pero el "terreno de juego" se ha nivelado considerablemente, y las ventajas antes vistas disminuyen.
 
-// REPLICA: «exactitud ligeramente mejor que la de GBT» → «prácticamente igual».
 - En `lunas_hi` observamos que #gbt alcanza un $R^2$ marginalmente mejor que #fkdc, y todos los métodos basados en densidad por núcleos (la familia $cal(K)$) alcanzan una exactitud prácticamente igual a la de #gbt.
 - En `circulos_hi` #gbt es superior en $R^2$ y exactitud, aunque aún su propio rendimiento no es muy alentador con $R^2_#gbt approx 0.09$.
 
 - En `espirales_hi` todos los métodos de $cal(K)$ alcanzan un $R^2$ muy similar, #gbt queda largamente atrás y #gnb y #logr no se distinguen del $0$. #svc obtiene la mejor exactitud,  por encima de #fkdc.
 
-// REPLICA: «ventajas de f-KDC sobre KDC (casi) nulas en los tres casos» → nulas solo en espirales_hi; pequeñas en lunas_hi y circulos_hi, por la regla de parsimonia.
 Las ventajas de #fkdc por sobre #kdc se achican: son nulas en `espirales_hi`, y en `lunas_hi` y `circulos_hi` persisten pequeñas ($R^2$ mediano de $0.372$ contra $0.350$ y de $0.069$ contra $0.060$), pero con $alpha = 1$ en todas las semillas, es decir, por el mismo efecto de la regla de parsimonia que en `lunas_lo`.
 
 #highlights_figure("lunas_hi")
@@ -2064,7 +2052,6 @@ Al ojo humano, las regiones de confianza que "dibuja" #fkdc se alinean "en espí
 
 #highlights_figure("anteojos")
 
-// REPLICA: se agrega que f-KDC eligió α = 1 en 98 de 100 semillas (la ventaja sobre KDC es de la regla de parsimonia).
 Cerramos el plano con `anteojos` #footnote[Inspirado en la tesis de maestría de #cite(<battocchioTestHipotesisSobre2024>, form:"prose", supplement: [§3.1.3]), "Test de hipótesis sobre homología
 persistente utilizando la distancia de Fermat", que forma parte del mismo programa de investigación que esta.], un dataset sintético de tres clases con forma de anteojos que incluimos por ser el único multiclase en dos dimensiones: todos los estimadores salvo #logr alcanzan una exactitud de aproximadamente $97%$, y #fkdc saca una ventaja pequeña pero consistente en $R^2$ aun sobre #kdc --- aunque eligiendo $alpha = 1$ en 98 de las 100 semillas, es decir, por el mismo mecanismo que en `lunas_lo`.
 
@@ -2079,7 +2066,6 @@ Consideraremos a continuación datasets de variedades con dimensión intrínseca
 
 Toda la familia de estimadores de densidad por núcleos alcanza un $R^2 approx 1$, y aun Naive Bayes tiene un rendimiento aceptable: con este nivel de ruido blanco en el muestreo, el "margen de separación" entre ambos anillos es tan amplio que la tarea resulta trivial.
 
-// REPLICA: el outlier de s = 2411 ya no es «en contra de f-KDC»: KDC exacto elige la misma ventana y obtiene el mismo R².
 El _boxplot_ de $R^2$ --- no así el de exactitud --- revela un fuerte _outlier_ para la semilla $2411$, que #fkdc comparte con #kdc:
 
 #tabla_csv(
@@ -2105,7 +2091,6 @@ Este dataset consiste en dos hélices del mismo diámetro y "enroscadas" en la m
     [_Pairplot_ de `helices_0`.],
   ),
 )
-// REPLICA: «f-KDC mejora en R² a KDC por casi 5 pp y consistentemente en (casi) todas las semillas» → sin diferencia clara (43 victorias, 32 derrotas, 25 empates; medianas 0.968 y 0.964). Con la KDE exacta, KDC también elige ventanas chicas. Se eliminan el análisis de las semillas 4286, 1188, 1182 y 8096, la figura r1sd+alpha.svg y la hipótesis del «tándem», que dependían del KDC de `KernelDensity`.
 La clasificación dura con estimación de densidad por núcleos --- con distancia de Fermat o sin ella --- resulta ser ligeramente superior a todas las alternativas en términos de exactitud y muy superior en $R^2$. Entre #fkdc y #kdc, en cambio, no hay una diferencia clara: el $R^2$ mediano es $0.968$ contra $0.964$, y #fkdc gana en 43 semillas, pierde en 32 y empata en 25.
 #figure(
   image("img/helices_0-kdc-fkdc-r2-scatter.svg"),
@@ -2155,7 +2140,6 @@ Para $k = 1$, #fkn y #kn coinciden exactamente: todo camino que sale de $x_0$ en
   ),
 ) <fig-fkn-kn-k>
 
-// REPLICA: se agregan las cifras de f-KN vs. KN en helices_0 (83 victorias en 100 semillas), que pasa a ser el resultado positivo de la sección.
 En la evaluación, la diferencia es contundente: #fkn supera a #kn en 83 de las 100 semillas, con un $R^2$ mediano de $0.851$ contra $0.688$, y es además mucho más estable entre semillas (rango intercuartílico de $0.14$ contra $0.46$).
 
 Llegamos a la misma conclusión que antes por otra dirección: en los vecindarios más pequeños #footnote[Vía $k$ en $k$-vecinos-más-cercanos, $h$ en KDE.], la distancia de Fermat no se distingue de la euclídea. Su aporte no está allí, sino en que permite agrandar el vecindario sin cruzar a la otra variedad, y por ende vuelve al clasificador robusto a la elección de $k$ (#fkn) o $h$ (#fkdc).
@@ -2166,7 +2150,7 @@ Llegamos a la misma conclusión que antes por otra dirección: en los vecindario
 
 Este dataset "clásico" para evaluar algoritmos de _clustering_ no lineales es analizado en #cite(<sapienzaWeightedGeodesicDistance2018>, form: "prose"), así que decidimos incluirlo en la serie experimental. El trabajo citado también es una aplicación empírica de la distancia muestral de Fermat, pero tiene otro objetivo ---  _clustering_ basado en el algoritmo $k$-medoides --- y provee un gráfico de exactitud comparada contra Isomap. Los autores encuentran que "$[dots]$ existe un amplio rango de $alpha$ #footnote[En el trabajo, "nuestro" $alpha$ se denomina $d$.] para los que la $alpha$-distancia se porta significativamente mejor que Isomap. $[dots]$ para la exactitud esta región está limitada a $1.7 <= alpha <= 2.2$".
 
-Nuestro objetivo (clasificación, no _clustering_) como también los algoritmos empleados (#kdc y #kn en lugar de $k$-medoides) son distintos, y // REPLICA: «sin diferencia significativa entre KDC y f-KDC» → f-KDC gana en 72 de 100 semillas, pero con α = 1 en todas: la ventaja es de la regla de parsimonia, no de la distancia.
+Nuestro objetivo (clasificación, no _clustering_) como también los algoritmos empleados (#kdc y #kn en lugar de $k$-medoides) son distintos, y
 en este _setting_ no encontramos diferencia entre $alpha = 1$ y $alpha > 1$: en las #reps repeticiones analizadas, #fkdc seleccionó $alpha = 1$ bajo la regla de parsimonia en _todos_ los casos, colapsando efectivamente a una variante de #kdc con ancho de banda ligeramente menor ($h approx 1.8$ contra $2.6$). Con esa ventana, #fkdc supera a #kdc en 72 de las 100 semillas ($R^2$ mediano de $0.839$ contra $0.805$), pero la ventaja es, como en `lunas_lo`, de la regla de parsimonia y no de la distancia de Fermat. Ambos rinden tan bien como el estado del arte en exactitud (#svc) y $R^2$ (#gbt).
 
 === Hueveras ($d=3, d_MM=2, K=2$)
@@ -2175,7 +2159,6 @@ en este _setting_ no encontramos diferencia entre $alpha = 1$ y $alpha > 1$: en 
 Este dataset sintético consiste en dos clases con idénticas distribuciones pero signo opuesto en la dirección de la coordenada vertical $ z = plus.minus(sin(x) times sin(y)) $ y se puede concebir bien como los dos cartones de un maple de huevos intentando ocupar el mismo espacio. La exactitud de la familia $cal(K)$ es competitiva contra la de #svc, que es ligeramente mejor. En términos de $R^2$, la familia $cal(K)$ es la única en alcanzar valores no nulos aunque todavía bastante bajos ($0.25$--$0.30$).
 
 
-// REPLICA: el análisis de las tres semillas cambia con KDC exacto y grillas anidadas (antes, h_KDC = 0.774 fuera de la grilla de f-KDC).
 Analizando los hiperparámetros de #fkdc y #kdc por semilla, se repite el mecanismo de `lunas_lo`: #fkdc eligió $alpha = 1$ en 93 de las 100 semillas, y sus ventajas sobre #kdc provienen de elegir otra ventana. En las tres semillas en las que #fkdc saca más ventaja, eligió $alpha = 1$ y $h = 0.562$, un valor que también estaba en la grilla de #kdc; #kdc eligió $h = 0.825$ en dos de ellas y, en la tercera, la ventana más ancha de la grilla, $h = 10^6$, con la que el clasificador se reduce a predecir la proporción de cada clase ($R^2 = 0$).
 
 #tabla_params(
@@ -2313,7 +2296,7 @@ El dataset de dígitos de scikit-learn ($N = 1797$, $K = 10$, $d = 64$, imágene
 #highlights_figure("digitos")
 
 // Conteos por semilla en data/digitos-hiperparametros-K.csv (fkdc/viz.py).
-Esperábamos alguna ventaja más notable de #fkdc sobre #kdc, o de #fkn sobre #kn, que no se comprobó, y los hiperparámetros elegidos repiten el patrón de `lunas_lo`. // REPLICA: h de KDC 7.4 → 6.8 u 8.3, ahora con 5.6 en su grilla; f-KN: α* entre 1.75 y 3.75 → entre 1.5 y 4; α = 1 en 13 de 25 → 63 de 100.
+Esperábamos alguna ventaja más notable de #fkdc sobre #kdc, o de #fkn sobre #kn, que no se comprobó, y los hiperparámetros elegidos repiten el patrón de `lunas_lo`.
 La regla de parsimonia eligió para #fkdc $alpha = 1$ en las #reps semillas, con una ventana algo menor que la de #kdc ($h approx 5.6$ contra $6.8$ u $8.3$), aunque la grilla de #kdc también contiene $5.6$: de nuevo, la leve ventaja es de la regla de parsimonia. Para #fkn, el _score_ de validación cruzada se maximizó con $alpha$ entre $1.5$ y $4$ en _todas_ las semillas, pero la mejora rara vez superó el desvío estándar entre pliegos y la parsimonia devolvió $alpha = 1$ en 63 de las 100.
 
 ==== `mnist`
@@ -2339,20 +2322,16 @@ El cociente de `pinguinos` en la @tabla-escala-distancias, $169$, es el reverso 
 = Conclusiones <conclusiones>
 
 Implementamos la distancia de Fermat muestral como una métrica compatible con los clasificadores de `scikit-learn` --- con estimación _out-of-sample_ y rutinas propias basadas en primitivos de `numpy` y `scipy` --- y sobre ella dos clasificadores, #fkdc y #fkn, que comparamos en #reps corridas de entrenamiento y evaluación con sus pares euclídeos y cuatro alternativas de referencia en 20 datasets.
-// DEFENSA (Jonckheere destacó el algoritmo out-of-sample como algo que merece remarcarse): oración nueva, propuesta por la IA.
-La estimación fuera de la muestra, que el paquete `fermat` no ofrecía, extiende la distancia de Fermat muestral a observaciones nuevas en forma exacta, con un costo de $O(N_i d + N_i^2)$ operaciones por clase y por observación (#link(<anexo-oos>)[Anexo]), y es lo que permite usarla en clasificación supervisada. // REPLICA: f-KN 5 → 4 máximos (uno empatado con KN); KDC 2 → 3.
+La estimación fuera de la muestra, que el paquete `fermat` no ofrecía, extiende la distancia de Fermat muestral a observaciones nuevas en forma exacta, con un costo de $O(N_i d + N_i^2)$ operaciones por clase y por observación (#link(<anexo-oos>)[Anexo]), y es lo que permite usarla en clasificación supervisada.
 Por $R^2$ mediano, #fkdc obtuvo el máximo en 7 datasets y #fkn en 4 --- uno de ellos empatado con #kn ---; #kdc, la implementación del clasificador de @loubesKernelbasedClassifierRiemannian2008, en otros 3. Por exactitud la ventaja se diluye: #svc y #gbt comparten el primer lugar, con 6 máximos cada uno.
 
-Los experimentos son consistentes entre sí sobre _cuándo_ aporta la distancia de Fermat. En los vecindarios pequeños --- $k = 1$ en #fkn, $h$ chico en #fkdc --- coincide con la euclídea, y en datasets bien muestreados la superficie de pérdida de #fkdc exhibe un "risco" de parametrizaciones equivalentes, $log h prop alpha$, a lo largo del cual el efecto de $alpha$ se puede sustituir por otro $h$: allí la regla de parsimonia elige $alpha = 1$ y #fkdc colapsa a #kdc con un ancho de banda apenas distinto. // REPLICA: la mejora neta atribuible a la distancia de Fermat queda solo para f-KN (helices_0, hueveras_0); para f-KDC, toda ventaja sobre KDC se explica por la regla de parsimonia.
+Los experimentos son consistentes entre sí sobre _cuándo_ aporta la distancia de Fermat. En los vecindarios pequeños --- $k = 1$ en #fkn, $h$ chico en #fkdc --- coincide con la euclídea, y en datasets bien muestreados la superficie de pérdida de #fkdc exhibe un "risco" de parametrizaciones equivalentes, $log h prop alpha$, a lo largo del cual el efecto de $alpha$ se puede sustituir por otro $h$: allí la regla de parsimonia elige $alpha = 1$ y #fkdc colapsa a #kdc con un ancho de banda apenas distinto.
 Cuando #fkdc o #fkn aventajan a sus pares, la ventaja proviene de dos efectos. El primero es una interacción entre la regla de parsimonia y el espacio de hiperparámetros ampliado, que explica las ventajas de #fkdc sobre #kdc: con grillas anidadas, #fkdc elige $alpha = 1$ y aun así gana, porque el umbral de la regla se mueve con las parametrizaciones de $alpha > 1$; con una selección ciega a $alpha$, la diferencia desaparece. El segundo, propio de #fkn, son parametrizaciones con $alpha > 1$ y vecindarios que siguen la variedad --- en `hueveras_0`, incluso con el mismo $k$ que #kn ---: en `helices_0` y `hueveras_0`, una mejora neta atribuible a #sfd. Para #fkdc no encontramos una mejora así: en `helices_0`, con la densidad evaluada en forma exacta, #kdc alcanza a #fkdc eligiendo ventanas igual de chicas. Esta es consistente con la observación de #cite(<bijralSemisupervisedLearningDensity2011>, form:"prose") de que basta con aprender $alpha$ sin estimar la dimensión intrínseca. El aporte más claro es cualitativo: la distancia de Fermat permite agrandar el vecindario sin cruzar a la otra variedad, con lo que #fkn se vuelve robusto a la elección de $k$ y las fronteras de #fkdc se alinean con la forma de las variedades, propiedad que no se reduce fácilmente a una métrica escalar.
 
 Sobre _cuándo no_, aprendimos dos cosas. La primera es que las dimensiones de ruido son letales para los métodos locales: con 12 dimensiones de ruido añadidas a los datasets 3D, la familia $cal(K)$ se desploma, la distancia de Fermat no lo remedia --- hereda las aristas euclídeas que el ruido alarga --- mientras que #gbt, que interroga una variable a la vez, apenas se inmuta. La segunda no la anticipamos debidamente: la familia $cal(K)$ no es invariante a la escala de los atributos. En `pinguinos`, un atributo en gramos frente a tres en milímetros bastó para que #fkdc confundiera dos especies por completo, y estandarizar dentro del entrenamiento lo devolvió al nivel del mejor método en la Tarea, regresión logística; en `digitos`, de escala ya homogénea, la misma estandarización lo perjudicó. Nuestra decisión de preprocesar al mínimo fue deliberada, pero convierte las comparaciones sobre datasets "orgánicos" en comparaciones entre algoritmos con y sin tratamiento de escala, y así deben leerse.
 
-// REPLICA: «La distancia de Fermat aumenta la varianza entre repeticiones» → no se sostiene (en helices_0, f-KN es mucho más estable que KN; el outlier de eslabones_0 lo comparte KDC). Costo: 4000 tareas en ~12 h en un MacBook Air M1 → 19 200 tareas, ~170 h de cómputo secuencial.
-// TODO autor: confirmar el equipo y el tiempo de pared de la réplica para citarlos (las infos solo registran «arm64»).
 No encontramos que la distancia de Fermat aumente sistemáticamente la varianza entre repeticiones: en `helices_0`, #fkn es mucho más estable que #kn, y el peor resultado de #fkdc en `eslabones_0` lo comparte #kdc con la misma ventana. Sí persisten _outliers_ negativos ocasionales, en ambas variantes. Y el costo computacional, aunque varios órdenes de magnitud mayor que el de la distancia euclídea, no fue un obstáculo: las 19 200 tareas suman unas 170 horas de cómputo secuencial, y en paralelo corrieron sin inconvenientes en una computadora personal.
 
-// REPLICA: «todos tuvieron al menos un dataset favorable» → todos salvo GNB (ya era así en la versión entregada).
 Ningún algoritmo evaluado fue universalmente óptimo, y todos salvo #gnb tuvieron al menos un dataset favorable. La distancia de Fermat y nuestras implementaciones de #fkdc y #fkn son una herramienta más en la paleta del investigador, con un dominio de aplicación que empezamos a delimitar: variedades muy curvas o ralamente muestreadas, atributos en una escala común y pocas dimensiones de ruido puro.
 
 == Trabajo futuro <trabajo-futuro>
@@ -2361,11 +2340,9 @@ Tres líneas de trabajo se desprenden directamente de lo anterior. Las dos prime
 
 La primera es la escala de los atributos. Los experimentos de @sensibilidad-escala muestran que estandarizar es indispensable cuando las unidades son arbitrarias (`pinguinos`, `vino`) y contraproducente cuando la escala ya ordena las direcciones (`digitos`, las componentes principales de `mnist`), pero no dicen dónde está la frontera entre ambos casos. Vale la pena estudiarla sistemáticamente: sobre las variedades sintéticas, estirando una coordenada a la vez y midiendo cuánto tarda en degradarse cada clasificador; sobre los datasets reales, comparando estandarización, reescalado robusto y ninguno. Conceptualmente, estandarizar no es más que una métrica diagonal aprendida de la manera más burda posible --- una $HH in cal(D)$ fija de antemano, en los términos de @kde-mv ---, así que la generalización natural es aprender esa diagonal junto con $alpha$, en lugar de decidirla a mano. Ese es también el camino para incorporar la reducción lineal de dimensionalidad que salvó a `mnist` como un paso más del mismo pipeline. De hecho, así empezó este trabajo: en el _commit_ #link("https://github.com/capitantoto/fermat/blob/9d12fad3b0a110e12eec99b47f10c47b75043b18/fkdc/algoritmos.py#L19-L27")[`9d12fad`] del repositorio, la grilla de cada clasificador incluía un escalador opcional y una PCA que conservara el 80, 90 o 95 % de la varianza como pasos previos del _pipeline_, pero antes de la corrida principal se los quitó para no agregar otro eje al análisis. Retomar el estudio desde allí sería una forma sistemática de responder cuándo conviene cada pretratamiento.
 
-// REPLICA: «un α > 1 que ningún h sustituye» → en f-KN, ningún k.
 La segunda es la simbiosis entre $h$ y $alpha$. En los datasets bien muestreados, la superficie de pérdida de #fkdc exhibe una región $log h prop alpha$ a lo largo de la cual ambos hiperparámetros son intercambiables, y la ventaja de #fkdc sobre #kdc se reduce a cómo la regla de parsimonia recorre ese espacio; solo cuando la curvatura de la variedad es comparable a la distancia entre observaciones --- `helices_0`, `hueveras_0` --- aparece, en #fkn, un $alpha > 1$ que ningún $k$ sustituye. Conjeturo que la magnitud relevante es el cociente entre la escala localmente lineal de la variedad, en el sentido de #cite(<brandChartingManifold2002>, form: "prose"), y la separación típica entre observaciones vecinas: cuando es grande, todo vecindario útil cae dentro del radio de inyectividad y $cal(D)_(f, beta) prop norm(dot)$; cuando es pequeño, hay que tomar $h > "iny" MM$, fuera del supuesto de #cite(<pelletierKernelDensityEstimation2005>, form: "prose"), y la distancia de Fermat es la que permite seguir agrandando el vecindario sin cruzar a otra variedad. Estimar ese cociente a partir de la muestra --- la tasa $c(r)$ de Brand es un candidato --- daría un criterio _a priori_ para saber si vale la pena pagar el costo de #sfd, y un diseño experimental natural: variedades de curvatura controlada muestreadas con $N$ decreciente hasta cruzar la frontera. Como detalle menor, la grilla $alpha in [1, 4]$ podría ampliarse; #cite(<bijralSemisupervisedLearningDensity2011>, form: "prose") reportan buenos resultados con $alpha = 8$.
 
 La tercera es la densidad de volumen y, con ella, la consistencia de #fkdc. Tomamos $theta equiv 1$ (@omision-theta) con un argumento cualitativo; falta ponerlo a prueba. La esfera $S^2$ ofrece el experimento más barato, porque allí $theta_p (q)$ tiene la forma cerrada de #cite(<henryKernelDensityEstimation2009>, form: "prose") reproducida en @vol-dens: basta muestrear clases sobre la esfera y entrenar #kdc con y sin el factor para medir cuánto cambia el $R^2$ en función de $h$, y a partir de qué curvatura relativa a $h$ el supuesto deja de ser razonable.
-// DEFENSA (Rodríguez preguntó por el muestreo de los datasets sintéticos y por distribuciones no uniformes): oraciones nuevas, propuestas por la IA; la descripción del muestreo sale de `fkdc/datasets.py`.
 La esfera cubriría además un caso casi ausente de nuestros datasets sintéticos. En todos salvo `pionono`, cada clase tiene su propia variedad, y el parámetro que la recorre se muestrea uniformemente, o en puntos equiespaciados; solo en `pionono` las cuatro clases comparten una misma superficie y se distinguen por la región en que se concentran. Clases con distribuciones no uniformes sobre una misma variedad de $theta$ conocida permitirían estudiar a la vez el costo de omitir $theta$ y el efecto de la escala $N_i^(-beta)$ cuando todas las clases comparten $d_MM$.
  El paso siguiente sería estimar $theta$ en lugar de ignorarla, retomando el hilo de @omision-theta: la formulación de #cite(<besseManifoldsAllWhose1978>, form: "prose", supplement:[§6.3]) en términos de campos de Jacobi describe cómo se abren las geodésicas alrededor de $p$. Una medida muestral de lo mismo la ofrece el análisis de componentes principales local de #cite(<vincentManifoldParzenWindows2002>, form: "prose"): estimado el espacio tangente en cada observación, cuánto cambia --- cuánto rota --- ese subespacio entre una observación y sus vecinas es, precisamente, una medida de cómo se curva la variedad alrededor de ellas. Si esa correspondencia se pudiera hacer precisa, daría una corrección de $theta$ computable a partir de los vecindarios según distancia de Fermat que ya construimos.
 
@@ -2373,7 +2350,6 @@ Del lado de la teoría, el estimador que de hecho entrenamos no está cubierto p
 
 Quedan, por último, cuatro ajustes de diseño experimental que no cambian las preguntas pero sí la calidad de las respuestas: 
 - reescalar la distancia de cada clase por $N_i^beta$ para que #fkdc no se incline hacia la clase más numerosa cuando $alpha > 1$ (@propuesta-original), lo que exige estimar la dimensión intrínseca $d_MM$;
-  // DEFENSA (Jonckheere, «¿cómo calcular β aun después de hallar α?»): oración nueva, propuesta por la IA a partir de la respuesta del autor en la defensa.
   elegido $alpha$ por validación cruzada, $beta = (alpha - 1) slash d_MM$ queda determinado por $d_MM$, que se puede estimar a partir de la muestra, por ejemplo con el procedimiento de #cite(<brandChartingManifold2002>, form: "prose") ya descrito;
 - reemplazar el grafo completo por el de $k$ vecinos con el $k = O(2^(d_MM) ln N)$ que garantiza #cite(<chuExactComputationManifold2019>, form: "prose"), para escalar #sfd a muestras con $10$ veces o más observaciones sin que "explote" el tiempo de cómputo #footnote[Nobleza obliga, el paquete `fermat` de #cite(<sapienzaWeightedGeodesicDistance2018>, form: "prose"), que no usamos por carecer de estimación _out-of-sample_, ya implementa aproximaciones de este tipo: geodésicas sobre el grafo de $k$ vecinos y distancias vía un subconjunto de "puntos de referencia" (_landmarks_) en lugar del grafo completo.];
 - entrenar los clasificadores blandos directamente con el $R^2$ de McFadden como _score_ y calibrar #svc para poder compararlo por $R^2$, y
@@ -2398,7 +2374,6 @@ En todos los casos yo, Gonzalo Barrera Borla, examiné, verifiqué y decidí qu�
 #outline(target: figure.where(kind: image), title: "Listado de Figuras")
 #outline(target: figure.where(kind: table), title: "Listado de Tablas")
 
-// ANEXO OOS: redactado por Claude (IA) a pedido del autor, a partir de `fkdc/fermat.py` y del dictamen del jurado (que pidió el pseudocódigo y destacó el algoritmo). Todo lo que afirma sale del código; revisar la notación y la justificación del paso 5.
 #pagebreak(weak: true)
 #heading(numbering: none, level: 1)[Anexo: Distancia de Fermat fuera de la muestra] <anexo-oos>
 
@@ -2450,7 +2425,6 @@ def _distancia_muestral(self, X):
 
 Es decir: se calculan las $N_i$ aristas nuevas $e_a = norm(x_0 - q_a)^alpha$ y, para cada destino $q_b$, se toma el mejor primer salto, $min_a (e_a + A_i [a, b])$. El @alg-fermat-oos resume el procedimiento completo, incluida la regla de #fkdc.
 
-// TODO autor: pseudocódigo agregado a pedido del jurado; transcribe `SampleFermatDistance` y `FermatKDE.score_samples` (fkdc/fermat.py). Confirmar la notación.
 #figure(
   kind: "algoritmo",
   supplement: [Algoritmo],
@@ -2473,7 +2447,6 @@ Es decir: se calculan las $N_i$ aristas nuevas $e_a = norm(x_0 - q_a)^alpha$ y, 
   ),
 ) <alg-fermat-oos>
 
-// TODO autor: la justificación que sigue es un argumento de una línea, redactado por la IA; confirmar que es el que querés dar.
 El paso 5 no es una aproximación. Como los pesos de las aristas son positivos, un camino mínimo de $x_0$ a $q_b$ en el grafo ampliado sale de $x_0$ por una única arista, hacia algún $q_a$, y no vuelve a pasar por $x_0$; el resto del camino transcurre dentro de $XX_i$ y es, por lo tanto, un camino mínimo de $q_a$ a $q_b$ en el grafo original, de costo $A_i [a, b]$. Minimizar sobre $a$ da exactamente $D_(Q_i, alpha)(x_0, q_b)$. Agregar $x_0$ sí podría acortar la distancia entre dos observaciones de la muestra --- usándolo como atajo ---, pero esas distancias no se recalculan porque ninguno de los dos clasificadores las usa: #fkdc y #fkn solo necesitan las distancias _desde_ $x_0$. Con $alpha = 1$, por la desigualdad triangular, el mínimo se alcanza en el salto directo y la distancia es la euclídea.
 
 En #fkn las distancias de $x_0$ a todas las observaciones de entrenamiento se obtienen de la misma manera, cada una a través del grafo de la clase a la que pertenece la observación de destino, y sobre ellas votan los $k$ vecinos más cercanos.
