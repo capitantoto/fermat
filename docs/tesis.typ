@@ -301,7 +301,7 @@ e Instituto de Cálculo, Facultad de Ciencias Exactas y Naturales, UBA
 
 #text(weight: "bold")[Fecha de presentación del ejemplar:] 19 de mayo de 2026
 
-#text(weight: "bold")[Fecha de defensa:] #h(0.4em) #box(width: 5cm, stroke: (bottom: 0.5pt))
+#text(weight: "bold")[Fecha de defensa:] 20 de noviembre de 2026
 
 #v(3em)
 
