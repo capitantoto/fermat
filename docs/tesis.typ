@@ -2368,7 +2368,6 @@ En todos los casos yo, Gonzalo Barrera Borla, examiné, verifiqué y decidí qu�
 #outline(target: figure.where(kind: image), title: "Listado de Figuras")
 #outline(target: figure.where(kind: table), title: "Listado de Tablas")
 
-// ANEXO OOS: redactado por Claude (IA) a pedido del autor, a partir de `fkdc/fermat.py` y del dictamen del jurado (que pidió el pseudocódigo y destacó el algoritmo). Todo lo que afirma sale del código; revisar la notación y la justificación del paso 5.
 #pagebreak(weak: true)
 #heading(numbering: none, level: 1)[Anexo: Distancia de Fermat fuera de la muestra] <anexo-oos>
 
@@ -2420,7 +2419,6 @@ def _distancia_muestral(self, X):
 
 Es decir: se calculan las $N_i$ aristas nuevas $e_a = norm(x_0 - q_a)^alpha$ y, para cada destino $q_b$, se toma el mejor primer salto, $min_a (e_a + A_i [a, b])$. El @alg-fermat-oos resume el procedimiento completo, incluida la regla de #fkdc.
 
-// TODO autor: pseudocódigo agregado a pedido del jurado; transcribe `SampleFermatDistance` y `FermatKDE.score_samples` (fkdc/fermat.py). Confirmar la notación.
 #figure(
   kind: "algoritmo",
   supplement: [Algoritmo],
@@ -2443,7 +2441,6 @@ Es decir: se calculan las $N_i$ aristas nuevas $e_a = norm(x_0 - q_a)^alpha$ y, 
   ),
 ) <alg-fermat-oos>
 
-// TODO autor: la justificación que sigue es un argumento de una línea, redactado por la IA; confirmar que es el que querés dar.
 El paso 5 no es una aproximación. Como los pesos de las aristas son positivos, un camino mínimo de $x_0$ a $q_b$ en el grafo ampliado sale de $x_0$ por una única arista, hacia algún $q_a$, y no vuelve a pasar por $x_0$; el resto del camino transcurre dentro de $XX_i$ y es, por lo tanto, un camino mínimo de $q_a$ a $q_b$ en el grafo original, de costo $A_i [a, b]$. Minimizar sobre $a$ da exactamente $D_(Q_i, alpha)(x_0, q_b)$. Agregar $x_0$ sí podría acortar la distancia entre dos observaciones de la muestra --- usándolo como atajo ---, pero esas distancias no se recalculan porque ninguno de los dos clasificadores las usa: #fkdc y #fkn solo necesitan las distancias _desde_ $x_0$. Con $alpha = 1$, por la desigualdad triangular, el mínimo se alcanza en el salto directo y la distancia es la euclídea.
 
 En #fkn las distancias de $x_0$ a todas las observaciones de entrenamiento se obtienen de la misma manera, cada una a través del grafo de la clase a la que pertenece la observación de destino, y sobre ellas votan los $k$ vecinos más cercanos.
