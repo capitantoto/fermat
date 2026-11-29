@@ -1,14 +1,14 @@
-# `fkdc`: Distancia de Fermat en Clasificadores de Densidad Nuclear
+# `fkdc`: Distancia de Fermat en Clasificadores de Densidad por Núcleos
 Lic. Gonzalo Barrera Borla
 
 Dir.: Dr. Pablo Groisman
 
-Tesis para la Maestría en Estadística Matemática, IC, FCEN-UBA 2026, ningún derecho reservado
+Tesis de Maestría en Estadística Matemática, FCEN-UBA, 2026. El código se distribuye bajo licencia MIT.
 
 
 ## Biblioteca
 
-El núcleo de la tesis, `fkdc.fermat`, se publica como biblioteca compatible con scikit-learn: la distancia de Fermat muestral (`SampleFermatDistance`), el estimador de densidad por núcleos con esa distancia (`FermatKDE`), su par euclídeo exacto (`EuclideanKDE`) y los clasificadores `KDClassifier` y `FermatKNeighborsClassifier`.
+El núcleo de la tesis, `fkdc.fermat`, se publica como biblioteca compatible con scikit-learn: la distancia de Fermat muestral (`SampleFermatDistance`), el estimador de densidad por núcleos con esa distancia (`FermatKDE`), su par euclídeo exacto (`EuclideanKDE`) y los clasificadores `KDClassifier` y `FermatKNeighborsClassifier`. La teoría y los experimentos están en [la tesis](https://github.com/capitantoto/fermat/blob/main/docs/tesis.pdf).
 
 ```bash
 pip install fkdc
