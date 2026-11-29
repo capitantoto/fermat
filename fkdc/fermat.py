@@ -7,7 +7,12 @@ from scipy.spatial.distance import cdist, pdist, squareform
 from sklearn.base import BaseEstimator, ClassifierMixin, DensityMixin
 from sklearn.neighbors import KernelDensity, KNeighborsClassifier
 from sklearn.utils.multiclass import unique_labels
-from sklearn.utils.validation import check_array, check_is_fitted, check_X_y
+from sklearn.utils.validation import (
+    check_array,
+    check_is_fitted,
+    check_X_y,
+    validate_data,
+)
 
 from fkdc import dir_cache
 
@@ -16,20 +21,6 @@ memoria = Memory(dir_cache, verbose=0)
 
 MIN_PUNTAJE_LOG = np.log(1e-323)  # Para numpy, 1e-324 == 0 y 1e-323 != 0
 MAX_PUNTAJE_LOG = np.log(np.finfo("float64").max)
-
-
-def _validar_prediccion(estimador, X):
-    """Valida X contra un estimador ajustado, con los mensajes de scikit-learn."""
-    check_is_fitted(estimador)
-    X = check_array(X)
-    # Los estimadores guardados antes de `n_features_in_` no lo tienen: no se compara
-    esperadas = getattr(estimador, "n_features_in_", None)
-    if esperadas is not None and X.shape[1] != esperadas:
-        raise ValueError(
-            f"X has {X.shape[1]} features, but {type(estimador).__name__} "
-            f"is expecting {esperadas} features as input"
-        )
-    return X
 
 
 @memoria.cache
@@ -186,11 +177,13 @@ class FermatKNeighborsClassifier(ClassifierMixin, BaseEstimator):
         return self
 
     def predict(self, X):
-        X = _validar_prediccion(self, X)
+        check_is_fitted(self)
+        X = validate_data(self, X, reset=False)
         return self.classifier_.predict(self.distance_(X))
 
     def predict_proba(self, X):
-        X = _validar_prediccion(self, X)
+        check_is_fitted(self)
+        X = validate_data(self, X, reset=False)
         return self.classifier_.predict_proba(self.distance_(X))
 
 
@@ -248,7 +241,8 @@ class FermatKDE(DensityMixin, BaseEstimator):
             check_is_fitted(self)
             distancias = self.distance_.A[0]
         else:
-            distancias = self.distance_(_validar_prediccion(self, X))
+            check_is_fitted(self)
+            distancias = self.distance_(validate_data(self, X, reset=False))
         puntaje = np.exp(-0.5 * (distancias / self.bandwidth) ** 2).sum(1)
         if log:
             # En la cola profunda `puntaje` es 0: log(0) = -inf, que recorta el máximo
@@ -383,7 +377,8 @@ class KDClassifier(ClassifierMixin, BaseEstimator):
         return self
 
     def predict_proba(self, X):
-        X = _validar_prediccion(self, X)
+        check_is_fitted(self)
+        X = validate_data(self, X, reset=False)
         # Las log-densidades pueden ser -inf (cola profunda); el recorte las acota
         with np.errstate(divide="ignore", invalid="ignore"):
             logpuntajes = np.array(
