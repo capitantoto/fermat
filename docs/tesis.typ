@@ -2460,7 +2460,6 @@ Con $N_i$ observaciones en la clase $i$ y $d$ atributos:
 
 La matriz $A_i$ ocupa $8 N_i^2$ bytes en doble precisión: unos $0.8$ GB para $N_i = 10^4$ y $80$ GB para $N_i = 10^5$. Junto con el costo cúbico del entrenamiento, eso limita el uso del grafo completo a unas decenas de miles de observaciones por clase; en los datasets de esta tesis, con clases de a lo sumo unos centenares de observaciones de entrenamiento, la memoria nunca fue una restricción. Las alternativas para escalar --- el grafo de $k$ vecinos o un subconjunto de puntos de referencia --- se discuten en @trabajo-futuro.
 
-// ANEXO EXPERIMENTOS: diseñado, implementado y redactado por Claude (IA) a pedido del autor, a partir de las preguntas del jurado en la defensa. El autor todavía no revisó ni el código (`scripts/experimentos_jurado.py`) ni las lecturas de los resultados: todo este anexo es una propuesta.
 #pagebreak(weak: true)
 #heading(numbering: none, level: 1)[Anexo: Experimentos posteriores a la defensa] <anexo-experimentos>
 
@@ -2509,7 +2508,6 @@ Además del $R^2$, la exactitud y el exceso de riesgo, calculamos la _masa_: cu�
 Tres lecturas. La primera: para clasificar, en este problema, omitir $theta$ no cuesta nada. Las tres filas que siguen a la regla de Bayes son indistinguibles entre sí, y todas quedan a medio punto de exactitud de la regla de Bayes. Los anchos de banda elegidos, entre $0.13$ y $0.25$ radianes, son chicos respecto de la curvatura de la esfera, que es justamente el régimen en que @omision-theta argumenta que $theta approx 1$.
 
 La segunda: sin $theta$, la estimación con distancia geodésica no es exactamente una densidad, pero le falta poco: integra $0.992$ en la mediana, y nunca menos de $0.98$. Con $theta$ integra uno, como corresponde. La estimación con distancia euclídea también integra uno sobre la esfera, porque el elemento de área de $S^2$, escrito en función de la cuerda, coincide con el del plano.
-// TODO autor: la explicación de la masa de la euclídea es una cuenta de una línea ($c = 2 sin(r slash 2)$, $c dif c = sin r dif r$) hecha por la IA; verificarla o quitarla.
 
 La tercera: con la distancia de Fermat y $alpha > 1$, lo que se estima está lejos de ser una densidad, con masas de $48$ y $1784$ en la mediana para $alpha = 2$ y $3$. Es lo esperable: la distancia de Fermat muestral no está en la escala de la geodésica, y la normalización $h^(-d_MM)$ no le corresponde. Funciona como un puntaje por clase, y como tal clasifica algo peor que la geodésica en este problema: la validación cruzada elige $alpha = 1$ en 38 de las 40 semillas, y fijar $alpha$ en $2$ o $3$ empeora el $R^2$ en todas. Con las tres clases sobre una misma variedad, bien muestreada y sin otra variedad a la que cruzar, la distancia de Fermat no tiene nada que aportar, en línea con lo observado en @resultados.
 
