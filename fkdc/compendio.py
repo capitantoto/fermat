@@ -2,8 +2,8 @@
 Compendio de clasificadores clásicos como líneas de base adicionales.
 
 No forman parte de los resultados de la tesis: tienen registro propio
-(`clasificadores`, `grillas`) y resultados propios en `sandbox/fundacionales/infos`
-(ver `scripts/compendio.py`), de modo que `config.clasificadores` y las figuras de
+(`clasificadores`, `grillas`) y corren como un conjunto más de las campañas
+(`fkdc.campanias`), de modo que `config.clasificadores` y las figuras de
 `viz.py` no cambian. Las tareas son las de la tesis: mismos datasets, semillas,
 particiones, validación cruzada y reajuste parsimonioso.
 
