@@ -334,6 +334,8 @@ En altas dimensiones, la distancia natural del espacio en que se registran las o
 
 // Abstract in English
 #set text(lang: "en")
+#align(center)[#text(size: 14pt, weight: "bold")[Fermat distance in kernel density classifiers]]
+#v(0.8em)
 #align(center)[#text(size: 14pt, weight: "bold")[Abstract]]
 #v(0.5em)
 
